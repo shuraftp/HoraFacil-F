@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Mi agenda{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div class="d-flex align-items-center gap-3">
+    <span class="hf-avatar">{{ barbero.iniciales }}</span>
+    <div>
+      <h1 class="h3 mb-0">Hola, {{ barbero.usuario.first_name|default:barbero.nombre }}</h1>
+      <p class="text-muted mb-0">Esta es tu agenda{% if pendientes_futuras %} · <span class="text-warning fw-semibold">{{ pendientes_futuras }} cita{{ pendientes_futuras|pluralize }} por confirmar</span>{% endif %}</p>
+    </div>
+  </div>
+  <form method="get" class="d-flex gap-2">
+    <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()">
+    <a href="{% url 'reservas:agenda_barbero' %}" class="btn btn-outline-dark text-nowrap">Hoy</a>
+  </form>
+</div>
+
+<!-- Semana -->
+<div class="d-flex align-items-center gap-2 mb-4">
+  <a href="?fecha={{ semana_anterior|date:'Y-m-d' }}" class="btn btn-light shadow-sm" aria-label="Semana anterior"><i class="bi bi-chevron-left"></i></a>
+  <div class="hf-semana flex-grow-1">
+    {% for d in semana %}
+      <a href="?fecha={{ d.fecha|date:'Y-m-d' }}" class="hf-dia {% if d.fecha == fecha %}activo{% endif %} {% if d.fecha == hoy %}hoy{% endif %}">
+        <div class="nombre">{{ d.fecha|date:"D" }}</div>
+        <div class="numero">{{ d.fecha|date:"j" }}</div>
+        {% if d.total %}<span class="badge rounded-pill bg-warning text-dark">{{ d.total }}</span>{% else %}<span class="badge">&nbsp;</span>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+  <a href="?fecha={{ semana_siguiente|date:'Y-m-d' }}" class="btn btn-light shadow-sm" aria-label="Semana siguiente"><i class="bi bi-chevron-right"></i></a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hf-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="text-capitalize"><i class="bi bi-calendar3 text-gold"></i> {{ fecha|date:"l j \d\e F \d\e Y" }}</span>
+        <span class="small text-muted">
+          {% if dia_libre %}<span class="badge text-bg-secondary">Día libre</span>
+          {% elif horario %}<i class="bi bi-clock"></i> {{ horario.hora_inicio|time:"H:i" }} – {{ horario.hora_fin|time:"H:i" }}
+          {% else %}No trabajas este día{% endif %}
+        </span>
+      </div>
+      <div class="p-3">
+        {% for c in citas %}
+          <a href="{% url 'reservas:cita_detalle' c.pk %}" class="text-decoration-none text-reset">
+            <div class="hf-card hf-card-hover hf-timeline-item {{ c.estado }} p-3 mb-3 d-flex align-items-center gap-3">
+              <div class="hf-hora">{{ c.hora_inicio|time:"H:i" }}<div class="small text-muted fw-normal">{{ c.hora_fin|time:"H:i" }}</div></div>
+              <div class="flex-grow-1">
+                <div class="fw-semibold">{{ c.cliente.nombre_visible }}</div>
+                <div class="small text-muted"><i class="bi bi-scissors"></i> {{ c.servicio.nombre }} · {{ c.servicio.duracion_minutos }} min · ${{ c.servicio.precio|intcomma }}</div>
+                {% if c.notas %}<div class="small mt-1"><i class="bi bi-chat-left-text text-gold"></i> {{ c.notas|truncatechars:70 }}</div>{% endif %}
+              </div>
+              <div class="text-end">
+                {% include "partials/_estado.html" with cita=c %}
+                <div><i class="bi bi-chevron-right text-muted"></i></div>
+              </div>
+            </div>
+          </a>
+        {% empty %}
+          <div class="hf-vacio"><i class="bi bi-cup-hot"></i>No tienes citas este día.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="hf-card p-4 mb-3 hf-stat">
+      <div class="d-flex justify-content-between"><div><div class="valor">{{ resumen.total }}</div><div class="etiqueta">Citas del día</div></div><i class="bi bi-calendar-check"></i></div>
+    </div>
+    <div class="hf-card p-4 mb-3 hf-stat">
+      <div class="d-flex justify-content-between"><div><div class="valor">{{ resumen.pendientes }}</div><div class="etiqueta">Por confirmar</div></div><i class="bi bi-hourglass-split"></i></div>
+    </div>
+    <div class="hf-card p-4 hf-stat">
+      <div class="d-flex justify-content-between"><div><div class="valor">${{ resumen.ingresos|default:0|intcomma }}</div><div class="etiqueta">Ingresos estimados</div></div><i class="bi bi-cash-stack"></i></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

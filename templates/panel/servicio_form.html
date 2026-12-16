@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+{% include "panel/_encabezado.html" with titulo_pagina=titulo %}
+
+<div class="hf-auth-card ancho ms-0">
+  <form method="post" class="hf-card p-4" novalidate>
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+    {% include "partials/_field.html" with field=form.nombre %}
+    {% include "partials/_field.html" with field=form.descripcion %}
+    <div class="row">
+      <div class="col-md-6">{% include "partials/_field.html" with field=form.duracion_minutos %}</div>
+      <div class="col-md-6">{% include "partials/_field.html" with field=form.precio %}</div>
+    </div>
+    {% include "partials/_field.html" with field=form.activo %}
+    <div class="d-flex gap-2 justify-content-end">
+      <a href="{% url 'reservas:panel_servicios' %}" class="btn btn-outline-secondary">Cancelar</a>
+      <button class="btn btn-gold px-4"><i class="bi bi-save"></i> Guardar</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

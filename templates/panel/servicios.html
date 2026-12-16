@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Servicios{% endblock %}
+{% block content %}
+{% include "panel/_encabezado.html" with titulo_pagina="Servicios" %}
+
+<div class="d-flex justify-content-end mb-3">
+  <a href="{% url 'reservas:panel_servicio_crear' %}" class="btn btn-gold"><i class="bi bi-plus-circle"></i> Nuevo servicio</a>
+</div>
+
+<div class="hf-card p-2">
+  <div class="table-responsive">
+    <table class="table table-hf align-middle mb-0">
+      <thead><tr><th>Servicio</th><th>Duración</th><th>Precio</th><th>Barberos</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for s in servicios %}
+          <tr>
+            <td><strong>{{ s.nombre }}</strong><div class="small text-muted">{{ s.descripcion|truncatechars:60 }}</div></td>
+            <td>{{ s.duracion_minutos }} min</td>
+            <td>${{ s.precio|intcomma }}</td>
+            <td>{{ s.n_barberos }}</td>
+            <td>{% if s.activo %}<span class="badge text-bg-success">Activo</span>{% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}</td>
+            <td class="text-end"><a href="{% url 'reservas:panel_servicio_editar' s.pk %}" class="btn btn-sm btn-outline-dark"><i class="bi bi-pencil"></i> Editar</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="hf-vacio"><i class="bi bi-scissors"></i>No hay servicios. Crea el primero.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

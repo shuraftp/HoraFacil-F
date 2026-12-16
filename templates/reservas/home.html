@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Agenda tu hora en la barbería{% endblock %}
+{% block main_class %}py-0{% endblock %}
+
+{% block hero %}
+<section class="hf-hero">
+  <i class="bi bi-scissors hf-hero-icon d-none d-lg-block"></i>
+  <div class="container position-relative">
+    <div class="row">
+      <div class="col-lg-7">
+        <span class="badge rounded-pill bg-warning text-dark mb-3 px-3 py-2"><i class="bi bi-lightning-charge-fill"></i> Reserva en menos de 1 minuto</span>
+        <h1 class="mb-3">Tu próximo corte,<br><span class="text-gold">a un clic.</span></h1>
+        <p class="lead mb-4">Revisa los servicios, elige a tu barbero favorito y agenda la hora que más te acomode. Sin llamadas, sin esperas.</p>
+        <div class="d-flex gap-2 flex-wrap">
+          {% if user.is_authenticated %}
+            <a href="{% url 'usuarios:inicio' %}" class="btn btn-gold btn-lg px-4"><i class="bi bi-arrow-right-circle"></i> Ir a mi espacio</a>
+          {% else %}
+            <a href="{% url 'usuarios:registro' %}" class="btn btn-gold btn-lg px-4"><i class="bi bi-calendar-plus"></i> Crear cuenta y agendar</a>
+            <a href="{% url 'usuarios:login' %}" class="btn btn-outline-light btn-lg px-4">Ya tengo cuenta</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="text-center mb-5">
+    <h2>¿Cómo funciona?</h2>
+    <p class="text-muted">Tres pasos y listo.</p>
+  </div>
+  <div class="row g-4 text-center">
+    <div class="col-md-4">
+      <div class="hf-card p-4 h-100">
+        <span class="hf-step-num mb-3">1</span>
+        <h5>Crea tu cuenta</h5>
+        <p class="text-muted mb-0">Regístrate gratis con tu correo e inicia sesión.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="hf-card p-4 h-100">
+        <span class="hf-step-num mb-3">2</span>
+        <h5>Elige servicio y barbero</h5>
+        <p class="text-muted mb-0">Revisa precios, duración y quién lo realiza.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="hf-card p-4 h-100">
+        <span class="hf-step-num mb-3">3</span>
+        <h5>Agenda tu hora</h5>
+        <p class="text-muted mb-0">Solo verás horas realmente disponibles.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if servicios %}
+<section class="pb-5">
+  <div class="d-flex justify-content-between align-items-end mb-4">
+    <div><h2 class="mb-0">Nuestros servicios</h2><p class="text-muted mb-0">Algunos de los más pedidos</p></div>
+  </div>
+  <div class="row g-4">
+    {% for s in servicios %}
+      <div class="col-sm-6 col-lg-4">
+        <div class="hf-card hf-card-hover p-4 h-100 d-flex flex-column">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="hf-icon-circle"><i class="bi bi-scissors"></i></span>
+            <h5 class="mb-0">{{ s.nombre }}</h5>
+          </div>
+          <p class="text-muted flex-grow-1">{{ s.descripcion|truncatewords:18 }}</p>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="hf-precio">${{ s.precio|intcomma }}</span>
+            <span class="hf-duracion"><i class="bi bi-clock"></i> {{ s.duracion_minutos }} min</span>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if barberos %}
+<section class="pb-5">
+  <h2 class="mb-4">Nuestro equipo</h2>
+  <div class="row g-4">
+    {% for b in barberos %}
+      <div class="col-sm-6 col-lg-3">
+        <div class="hf-card hf-card-hover p-4 text-center h-100">
+          <span class="hf-avatar mb-3">{{ b.iniciales }}</span>
+          <h5 class="mb-1">{{ b.nombre }}</h5>
+          <p class="text-muted small mb-0">{{ b.especialidad|default:"Barbero" }}</p>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

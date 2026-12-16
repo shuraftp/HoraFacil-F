@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Servicios{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Servicios disponibles</h1>
+    <p class="text-muted mb-0">Elige un servicio para ver quién lo realiza y agendar.</p>
+  </div>
+  <a href="{% url 'reservas:barberos' %}" class="btn btn-outline-dark"><i class="bi bi-people"></i> Ver barberos</a>
+</div>
+
+<div class="row g-4">
+  {% for s in servicios %}
+    <div class="col-md-6 col-lg-4">
+      <div class="hf-card hf-card-hover p-4 h-100 d-flex flex-column">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <span class="hf-icon-circle"><i class="bi bi-scissors"></i></span>
+          <div>
+            <h5 class="mb-0">{{ s.nombre }}</h5>
+            <span class="hf-duracion"><i class="bi bi-clock"></i> {{ s.duracion_minutos }} minutos</span>
+          </div>
+        </div>
+        <p class="text-muted">{{ s.descripcion|default:"Sin descripción." }}</p>
+        <div class="small mb-3">
+          <span class="text-muted">Lo realizan:</span>
+          {% for b in s.barberos.all %}{% if b.activo %}<span class="badge text-bg-light border">{{ b.nombre }}</span> {% endif %}{% empty %}<span class="text-muted">nadie por ahora</span>{% endfor %}
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-auto">
+          <span class="hf-precio">${{ s.precio|intcomma }}</span>
+          <a href="{% url 'reservas:agendar' %}?servicio={{ s.pk }}" class="btn btn-gold"><i class="bi bi-calendar-plus"></i> Agendar</a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12"><div class="hf-card hf-vacio"><i class="bi bi-scissors"></i>Aún no hay servicios publicados.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <span class="badge text-bg-dark mb-2"><i class="bi bi-shield-lock text-gold"></i> Panel de administración</span>
+    <h1 class="h2 mb-0">{{ titulo_pagina }}</h1>
+  </div>
+  <ul class="nav nav-pills">
+    <li class="nav-item"><a class="nav-link {% if seccion == 'panel' %}active bg-dark{% else %}text-dark{% endif %}" href="{% url 'reservas:panel' %}"><i class="bi bi-speedometer2"></i> Resumen</a></li>
+    <li class="nav-item"><a class="nav-link {% if seccion == 'barberos' %}active bg-dark{% else %}text-dark{% endif %}" href="{% url 'reservas:panel_barberos' %}"><i class="bi bi-people"></i> Barberos</a></li>
+    <li class="nav-item"><a class="nav-link {% if seccion == 'servicios' %}active bg-dark{% else %}text-dark{% endif %}" href="{% url 'reservas:panel_servicios' %}"><i class="bi bi-scissors"></i> Servicios</a></li>
+    <li class="nav-item"><a class="nav-link {% if seccion == 'citas' %}active bg-dark{% else %}text-dark{% endif %}" href="{% url 'reservas:panel_citas' %}"><i class="bi bi-calendar3"></i> Citas</a></li>
+  </ul>
+</div>

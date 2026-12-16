@@ -1,0 +1,155 @@
+/* ==========================================================
+   HoraFácil · estilos propios sobre Bootstrap 5
+   ========================================================== */
+:root {
+  --hf-dark: #17171c;
+  --hf-dark-2: #23232b;
+  --hf-gold: #c9a227;
+  --hf-gold-dark: #a8861c;
+  --hf-cream: #f7f4ee;
+  --hf-radius: 1rem;
+  --bs-body-font-family: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bs-body-bg: var(--hf-cream);
+  --bs-primary: #2f5d8a;
+  --bs-primary-rgb: 47, 93, 138;
+}
+
+body { color: #2a2a30; }
+h1, h2, h3, h4, h5 { font-weight: 600; }
+.text-gold { color: var(--hf-gold) !important; }
+
+/* ---------- Navbar y footer ---------- */
+.hf-navbar { background: var(--hf-dark); box-shadow: 0 2px 12px rgba(0,0,0,.25); }
+.hf-brand { font-weight: 700; letter-spacing: .5px; font-size: 1.35rem; }
+.hf-brand span { color: var(--hf-gold); }
+.hf-brand .bi { color: var(--hf-gold); transform: rotate(-30deg); display: inline-block; }
+.hf-navbar .nav-link { color: rgba(255,255,255,.75); font-weight: 500; }
+.hf-navbar .nav-link:hover, .hf-navbar .nav-link.active { color: #fff; }
+.hf-navbar .nav-link.active { box-shadow: inset 0 -2px 0 var(--hf-gold); }
+.hf-footer { background: var(--hf-dark); color: #ddd; }
+
+/* ---------- Botones ---------- */
+.btn-gold {
+  background: var(--hf-gold); border-color: var(--hf-gold); color: var(--hf-dark); font-weight: 600;
+}
+.btn-gold:hover, .btn-gold:focus { background: var(--hf-gold-dark); border-color: var(--hf-gold-dark); color: #fff; }
+.btn-dark-hf { background: var(--hf-dark); color: #fff; }
+.btn-dark-hf:hover { background: var(--hf-dark-2); color: var(--hf-gold); }
+
+/* ---------- Hero ---------- */
+.hf-hero {
+  background:
+    linear-gradient(120deg, rgba(23,23,28,.95) 0%, rgba(23,23,28,.82) 55%, rgba(201,162,39,.55) 100%),
+    repeating-linear-gradient(45deg, #2a2a33 0 14px, #1f1f26 14px 28px);
+  color: #fff;
+  padding: 5rem 0 6rem;
+  position: relative;
+  overflow: hidden;
+}
+.hf-hero h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 700; line-height: 1.1; }
+.hf-hero .lead { color: rgba(255,255,255,.8); }
+.hf-hero-icon {
+  font-size: 15rem; color: rgba(201,162,39,.18); position: absolute; right: 6%; top: 50%;
+  transform: translateY(-50%) rotate(-25deg);
+}
+.hf-page-header {
+  background: var(--hf-dark); color: #fff; padding: 2.5rem 0; margin-bottom: 0;
+  border-bottom: 3px solid var(--hf-gold);
+}
+.hf-page-header p { color: rgba(255,255,255,.7); margin: 0; }
+
+/* ---------- Tarjetas ---------- */
+.hf-card {
+  border: 0; border-radius: var(--hf-radius); background: #fff;
+  box-shadow: 0 4px 18px rgba(23,23,28,.07); transition: transform .2s ease, box-shadow .2s ease;
+}
+.hf-card-hover:hover { transform: translateY(-4px); box-shadow: 0 10px 28px rgba(23,23,28,.14); }
+.hf-card .card-header { background: transparent; border-bottom: 1px solid #eee; font-weight: 600; padding: 1rem 1.25rem; }
+.hf-precio { font-size: 1.4rem; font-weight: 700; color: var(--hf-dark); }
+.hf-duracion { color: #777; font-size: .9rem; }
+.hf-icon-circle {
+  width: 54px; height: 54px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(201,162,39,.15); color: var(--hf-gold-dark); font-size: 1.5rem;
+}
+.hf-avatar {
+  width: 72px; height: 72px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--hf-dark), #3b3b48); color: var(--hf-gold);
+  font-weight: 700; font-size: 1.5rem; border: 3px solid var(--hf-gold); flex-shrink: 0;
+}
+.hf-avatar-sm { width: 42px; height: 42px; font-size: .95rem; border-width: 2px; }
+.hf-step-num {
+  width: 44px; height: 44px; border-radius: 50%; background: var(--hf-dark); color: var(--hf-gold);
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem;
+}
+
+/* ---------- Estadísticas del panel ---------- */
+.hf-stat { border-left: 4px solid var(--hf-gold); }
+.hf-stat .valor { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.hf-stat .etiqueta { color: #777; font-size: .85rem; text-transform: uppercase; letter-spacing: .5px; }
+.hf-stat .bi { font-size: 1.8rem; color: var(--hf-gold); }
+
+/* ---------- Agendar ---------- */
+.hf-paso-titulo { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; font-weight: 600; }
+.hf-paso-titulo .hf-step-num { width: 34px; height: 34px; font-size: .95rem; }
+.hf-opcion input { display: none; }
+.hf-opcion label {
+  display: block; border: 2px solid #e6e2d8; border-radius: .8rem; padding: .85rem 1rem; cursor: pointer;
+  background: #fff; transition: all .15s ease; height: 100%;
+}
+.hf-opcion label:hover { border-color: var(--hf-gold); }
+.hf-opcion input:checked + label { border-color: var(--hf-gold); background: rgba(201,162,39,.09); box-shadow: 0 0 0 3px rgba(201,162,39,.2); }
+.hf-opcion input:disabled + label { opacity: .4; cursor: not-allowed; }
+.hf-slots { display: flex; flex-wrap: wrap; gap: .5rem; }
+.slot-btn { min-width: 84px; border-radius: .6rem; font-weight: 500; }
+.slot-btn.active { background: var(--hf-gold) !important; border-color: var(--hf-gold) !important; color: var(--hf-dark) !important; }
+.hf-resumen { position: sticky; top: 90px; }
+.hf-resumen dt { font-weight: 500; color: #777; font-size: .85rem; }
+.hf-resumen dd { font-weight: 600; margin-bottom: .75rem; }
+
+/* ---------- Agenda del barbero ---------- */
+.hf-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: .5rem; }
+.hf-dia {
+  text-align: center; padding: .6rem .25rem; border-radius: .8rem; background: #fff; text-decoration: none; color: inherit;
+  border: 2px solid transparent; box-shadow: 0 2px 8px rgba(0,0,0,.05);
+}
+.hf-dia:hover { border-color: var(--hf-gold); color: inherit; }
+.hf-dia.activo { background: var(--hf-dark); color: #fff; }
+.hf-dia.hoy:not(.activo) { border-color: var(--hf-gold); }
+.hf-dia .nombre { font-size: .75rem; text-transform: uppercase; opacity: .7; }
+.hf-dia .numero { font-size: 1.3rem; font-weight: 700; }
+.hf-dia .badge { font-size: .7rem; }
+.hf-timeline-item { border-left: 4px solid var(--hf-gold); }
+.hf-timeline-item.CANCELADA { border-left-color: #adb5bd; opacity: .65; }
+.hf-timeline-item.COMPLETADA { border-left-color: #198754; }
+.hf-timeline-item.CONFIRMADA { border-left-color: var(--bs-primary); }
+.hf-hora { font-size: 1.15rem; font-weight: 700; min-width: 70px; }
+
+/* ---------- Formularios ---------- */
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: var(--hf-gold); box-shadow: 0 0 0 .2rem rgba(201,162,39,.25);
+}
+.form-check-input:checked { background-color: var(--hf-gold); border-color: var(--hf-gold); }
+.hf-checklist > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .4rem; }
+.hf-checklist label { display: flex; gap: .5rem; align-items: center; cursor: pointer; }
+.hf-checklist .form-check-input { margin: 0; }
+/* Django copia la clase del widget al contenedor de la lista: se anula el estilo de casilla en ese div */
+.hf-checklist > div.form-check-input {
+  width: auto; height: auto; float: none; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: none; appearance: none; -webkit-appearance: none;
+}
+.hf-auth-card { max-width: 480px; margin: 0 auto; }
+.hf-auth-card.ancho { max-width: 640px; }
+
+/* ---------- Tablas ---------- */
+.table-hf thead th { background: var(--hf-dark); color: #fff; font-weight: 500; border: 0; }
+.table-hf thead th:first-child { border-top-left-radius: .6rem; }
+.table-hf thead th:last-child { border-top-right-radius: .6rem; }
+.hf-estado { font-weight: 500; letter-spacing: .3px; }
+
+.hf-vacio { text-align: center; padding: 3rem 1rem; color: #888; }
+.hf-vacio .bi { font-size: 3rem; color: #ccc; display: block; margin-bottom: .5rem; }
+
+@media (max-width: 576px) {
+  .hf-dia .numero { font-size: 1rem; }
+  .hf-hero { padding: 3.5rem 0 4rem; }
+}

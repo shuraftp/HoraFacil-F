@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Horario de {{ barbero.nombre }}{% endblock %}
+{% block content %}
+{% include "panel/_encabezado.html" with titulo_pagina="Gestionar horario" %}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+  <span class="hf-avatar">{{ barbero.iniciales }}</span>
+  <div>
+    <h4 class="mb-0">{{ barbero.nombre }}</h4>
+    <span class="text-muted">{{ barbero.especialidad|default:"Barbero" }}</span>
+  </div>
+  <a href="{% url 'reservas:panel_barberos' %}" class="btn btn-link ms-auto text-decoration-none"><i class="bi bi-arrow-left"></i> Volver a barberos</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <form method="post" class="hf-card">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="horario">
+      <div class="card-header"><i class="bi bi-calendar-week text-gold"></i> Horario semanal</div>
+      <div class="p-4">
+        {% for e in form_horario.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead><tr><th>Día</th><th class="text-center">Trabaja</th><th>Desde</th><th>Hasta</th></tr></thead>
+            <tbody>
+              {% for nombre, trabaja, inicio, fin in form_horario.dias %}
+                <tr>
+                  <td class="fw-medium">{{ nombre }}</td>
+                  <td class="text-center"><div class="form-check form-switch d-inline-block">{{ trabaja }}</div></td>
+                  <td>{{ inicio }}</td>
+                  <td>{{ fin }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="small text-muted mt-3 mb-3"><i class="bi bi-info-circle"></i> Los cambios no afectan las citas ya agendadas; solo cambian las horas que se ofrecen a los clientes.</p>
+        <button class="btn btn-gold"><i class="bi bi-save"></i> Guardar horario</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="hf-card">
+      <div class="card-header"><i class="bi bi-calendar-x text-gold"></i> Días libres</div>
+      <div class="p-4">
+        <form method="post" class="mb-4" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="accion" value="dia_libre">
+          {% include "partials/_field.html" with field=form_libre.fecha %}
+          {% include "partials/_field.html" with field=form_libre.motivo %}
+          <button class="btn btn-dark-hf"><i class="bi bi-plus-circle"></i> Agregar día libre</button>
+        </form>
+        <ul class="list-group list-group-flush">
+          {% for d in dias_libres %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <span><strong>{{ d.fecha|date:"d-m-Y" }}</strong> <span class="text-muted text-capitalize">({{ d.fecha|date:"l" }})</span>{% if d.motivo %}<br><small class="text-muted">{{ d.motivo }}</small>{% endif %}</span>
+              <form method="post" action="{% url 'reservas:panel_dia_libre_eliminar' barbero.pk d.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger" aria-label="Eliminar"><i class="bi bi-trash"></i></button>
+              </form>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">No hay días libres programados.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

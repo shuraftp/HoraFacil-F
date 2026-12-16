@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Barberos{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h2 mb-1">Nuestros barberos</h1>
+  <p class="text-muted mb-0">Conoce al equipo, sus especialidades y sus horarios de atención.</p>
+</div>
+
+<div class="row g-4">
+  {% for b in barberos %}
+    <div class="col-lg-6">
+      <div class="hf-card p-4 h-100">
+        <div class="d-flex gap-3 align-items-center mb-3">
+          <span class="hf-avatar">{{ b.iniciales }}</span>
+          <div>
+            <h4 class="mb-0">{{ b.nombre }}</h4>
+            <span class="text-gold fw-medium">{{ b.especialidad|default:"Barbero" }}</span>
+          </div>
+        </div>
+        {% if b.biografia %}<p class="text-muted">{{ b.biografia }}</p>{% endif %}
+
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <h6 class="text-uppercase small text-muted"><i class="bi bi-clock"></i> Horario</h6>
+            <ul class="list-unstyled small mb-0">
+              {% for h in b.horarios.all %}{% if h.activo %}
+                <li class="d-flex justify-content-between border-bottom py-1"><span>{{ h.get_dia_semana_display }}</span><span class="fw-medium">{{ h.hora_inicio|time:"H:i" }} – {{ h.hora_fin|time:"H:i" }}</span></li>
+              {% endif %}{% empty %}
+                <li class="text-muted">Sin horario definido</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div class="col-sm-6">
+            <h6 class="text-uppercase small text-muted"><i class="bi bi-scissors"></i> Servicios</h6>
+            {% for s in b.servicios.all %}{% if s.activo %}<span class="badge text-bg-light border mb-1">{{ s.nombre }}</span> {% endif %}{% empty %}<span class="small text-muted">—</span>{% endfor %}
+          </div>
+        </div>
+        {% if user.es_cliente %}
+          <a href="{% url 'reservas:agendar' %}?barbero={{ b.pk }}" class="btn btn-gold mt-4"><i class="bi bi-calendar-plus"></i> Agendar con {{ b.usuario.first_name|default:b.nombre }}</a>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12"><div class="hf-card hf-vacio"><i class="bi bi-people"></i>Aún no hay barberos disponibles.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

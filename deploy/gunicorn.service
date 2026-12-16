@@ -1,0 +1,19 @@
+# /etc/systemd/system/horafacil.service
+[Unit]
+Description=HoraFácil (Gunicorn)
+After=network.target
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=/home/ubuntu/HoraFacil
+ExecStart=/home/ubuntu/HoraFacil/.venv/bin/gunicorn \
+          --workers 3 \
+          --bind unix:/run/horafacil/gunicorn.sock \
+          --access-logfile - \
+          horafacil.wsgi:application
+RuntimeDirectory=horafacil
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

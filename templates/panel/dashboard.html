@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+{% include "panel/_encabezado.html" with titulo_pagina="Resumen de la barbería" %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="hf-card p-4 hf-stat h-100"><div class="d-flex justify-content-between"><div><div class="valor">{{ stats.citas_hoy }}</div><div class="etiqueta">Citas hoy</div></div><i class="bi bi-calendar-check"></i></div></div></div>
+  <div class="col-6 col-lg-3"><div class="hf-card p-4 hf-stat h-100"><div class="d-flex justify-content-between"><div><div class="valor">{{ stats.pendientes }}</div><div class="etiqueta">Por confirmar</div></div><i class="bi bi-hourglass-split"></i></div></div></div>
+  <div class="col-6 col-lg-3"><div class="hf-card p-4 hf-stat h-100"><div class="d-flex justify-content-between"><div><div class="valor">{{ stats.barberos }}</div><div class="etiqueta">Barberos activos</div></div><i class="bi bi-people"></i></div></div></div>
+  <div class="col-6 col-lg-3"><div class="hf-card p-4 hf-stat h-100"><div class="d-flex justify-content-between"><div><div class="valor">${{ stats.ingresos_mes|intcomma }}</div><div class="etiqueta">Ingresos del mes</div></div><i class="bi bi-cash-stack"></i></div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hf-card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="text-capitalize"><i class="bi bi-calendar3 text-gold"></i> Agenda de hoy · {{ hoy|date:"l j \d\e F" }}</span>
+        <a href="{% url 'reservas:panel_citas' %}" class="small">Ver todas</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <tbody>
+            {% for c in citas_hoy %}
+              <tr>
+                <td class="fw-bold ps-4">{{ c.hora_inicio|time:"H:i" }}</td>
+                <td>{{ c.cliente.nombre_visible }}<div class="small text-muted">{{ c.servicio.nombre }}</div></td>
+                <td>{{ c.barbero.nombre }}</td>
+                <td>{% include "partials/_estado.html" with cita=c %}</td>
+                <td class="text-end pe-4"><a href="{% url 'reservas:cita_detalle' c.pk %}" class="btn btn-sm btn-outline-dark">Ver</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5"><div class="hf-vacio"><i class="bi bi-calendar2"></i>No hay citas para hoy.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="hf-card p-4 mb-3">
+      <h5 class="mb-3">Acciones rápidas</h5>
+      <div class="d-grid gap-2">
+        <a href="{% url 'reservas:panel_barbero_crear' %}" class="btn btn-gold"><i class="bi bi-person-plus"></i> Añadir barbero</a>
+        <a href="{% url 'reservas:panel_barberos' %}" class="btn btn-outline-dark"><i class="bi bi-clock-history"></i> Gestionar horarios</a>
+        <a href="{% url 'reservas:panel_servicio_crear' %}" class="btn btn-outline-dark"><i class="bi bi-plus-circle"></i> Nuevo servicio</a>
+      </div>
+    </div>
+    <div class="hf-card p-4 hf-stat">
+      <div class="d-flex justify-content-between"><div><div class="valor">{{ stats.clientes }}</div><div class="etiqueta">Clientes registrados</div></div><i class="bi bi-person-hearts"></i></div>
+      <p class="small text-muted mt-2 mb-0">{{ stats.servicios }} servicio{{ stats.servicios|pluralize }} activo{{ stats.servicios|pluralize }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

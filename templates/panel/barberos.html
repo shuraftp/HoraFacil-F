@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Barberos{% endblock %}
+{% block content %}
+{% include "panel/_encabezado.html" with titulo_pagina="Barberos" %}
+
+<div class="d-flex justify-content-end mb-3">
+  <a href="{% url 'reservas:panel_barbero_crear' %}" class="btn btn-gold"><i class="bi bi-person-plus"></i> Añadir barbero</a>
+</div>
+
+<div class="row g-4">
+  {% for b in barberos %}
+    <div class="col-md-6 col-xl-4">
+      <div class="hf-card p-4 h-100 d-flex flex-column {% if not b.activo %}opacity-75{% endif %}">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <span class="hf-avatar">{{ b.iniciales }}</span>
+          <div class="flex-grow-1">
+            <h5 class="mb-0">{{ b.nombre }}</h5>
+            <div class="small text-muted">@{{ b.usuario.username }}</div>
+            {% if b.activo %}<span class="badge text-bg-success">Activo</span>{% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}
+          </div>
+        </div>
+        <p class="small mb-2"><i class="bi bi-star text-gold"></i> {{ b.especialidad|default:"Sin especialidad" }}</p>
+        <p class="small mb-2"><i class="bi bi-calendar-event text-gold"></i> {{ b.proximas }} cita{{ b.proximas|pluralize }} próxima{{ b.proximas|pluralize }}</p>
+        <p class="small mb-3"><i class="bi bi-clock text-gold"></i>
+          {% for h in b.horarios.all %}{% if h.activo %}{{ h.get_dia_semana_display|slice:":3" }} {% endif %}{% empty %}<span class="text-danger">Sin horario</span>{% endfor %}
+        </p>
+        <div class="d-flex flex-wrap gap-2 mt-auto">
+          <a href="{% url 'reservas:panel_horario' b.pk %}" class="btn btn-dark-hf btn-sm"><i class="bi bi-clock-history"></i> Horario</a>
+          <a href="{% url 'reservas:panel_barbero_editar' b.pk %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-pencil"></i> Editar</a>
+          <form method="post" action="{% url 'reservas:panel_barbero_toggle' b.pk %}" class="ms-auto">
+            {% csrf_token %}
+            {% if b.activo %}
+              <button class="btn btn-outline-danger btn-sm" title="Ocultar a los clientes"><i class="bi bi-pause-circle"></i> Desactivar</button>
+            {% else %}
+              <button class="btn btn-outline-success btn-sm"><i class="bi bi-play-circle"></i> Activar</button>
+            {% endif %}
+          </form>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12"><div class="hf-card hf-vacio"><i class="bi bi-people"></i>Aún no has añadido barberos.</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

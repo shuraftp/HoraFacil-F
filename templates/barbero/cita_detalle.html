@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Detalle de la cita{% endblock %}
+{% block content %}
+<a href="{% if user.es_admin %}{% url 'reservas:panel_citas' %}{% else %}{% url 'reservas:agenda_barbero' %}?fecha={{ cita.fecha|date:'Y-m-d' }}{% endif %}"
+   class="btn btn-link px-0 mb-3 text-decoration-none"><i class="bi bi-arrow-left"></i> Volver</a>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="hf-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+        <div>
+          <p class="text-muted mb-1 text-capitalize">{{ cita.fecha|date:"l j \d\e F \d\e Y" }}</p>
+          <h1 class="h2 mb-0">{{ cita.hora_inicio|time:"H:i" }} – {{ cita.hora_fin|time:"H:i" }}</h1>
+          {% if user.es_admin %}<p class="mb-0 mt-1"><i class="bi bi-person-badge text-gold"></i> Barbero: <strong>{{ cita.barbero.nombre }}</strong></p>{% endif %}
+        </div>
+        <span class="fs-5">{% include "partials/_estado.html" %}</span>
+      </div>
+
+      <h5 class="mb-3"><i class="bi bi-scissors text-gold"></i> Servicio solicitado</h5>
+      <div class="p-3 rounded-3 bg-light mb-4">
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+          <h4 class="mb-1">{{ cita.servicio.nombre }}</h4>
+          <span class="hf-precio">${{ cita.servicio.precio|intcomma }}</span>
+        </div>
+        <p class="mb-2 text-muted">{{ cita.servicio.descripcion|default:"Sin descripción." }}</p>
+        <span class="badge text-bg-dark"><i class="bi bi-clock"></i> {{ cita.servicio.duracion_minutos }} minutos</span>
+      </div>
+
+      <h5 class="mb-2"><i class="bi bi-chat-left-text text-gold"></i> Notas del cliente</h5>
+      <p class="mb-0 {% if not cita.notas %}text-muted fst-italic{% endif %}">{{ cita.notas|default:"El cliente no dejó notas."|linebreaksbr }}</p>
+
+      <hr class="my-4">
+      <p class="small text-muted mb-0">Reservada el {{ cita.creada|date:"d-m-Y H:i" }}</p>
+    </div>
+
+    {% if cita.estados_siguientes %}
+      <div class="hf-card p-4">
+        <h5 class="mb-3">Actualizar estado</h5>
+        <div class="d-flex flex-wrap gap-2">
+          {% for valor, etiqueta in cita.estados_siguientes %}
+            <form method="post" action="{% url 'reservas:cambiar_estado' cita.pk %}"
+                  {% if valor == 'CANCELADA' %}onsubmit="return confirm('¿Cancelar esta cita?');"{% endif %}>
+              {% csrf_token %}
+              <input type="hidden" name="estado" value="{{ valor }}">
+              {% if valor == 'CONFIRMADA' %}
+                <button class="btn btn-primary"><i class="bi bi-check2"></i> Confirmar</button>
+              {% elif valor == 'COMPLETADA' %}
+                <button class="btn btn-success"><i class="bi bi-check2-all"></i> Marcar como completada</button>
+              {% else %}
+                <button class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Cancelar</button>
+              {% endif %}
+            </form>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="hf-card p-4 mb-4">
+      <h5 class="mb-3"><i class="bi bi-person text-gold"></i> Cliente</h5>
+      <p class="fs-5 fw-semibold mb-2">{{ cita.cliente.nombre_visible }}</p>
+      <p class="mb-1"><i class="bi bi-envelope"></i> <a href="mailto:{{ cita.cliente.email }}">{{ cita.cliente.email }}</a></p>
+      {% if cita.cliente.telefono %}<p class="mb-1"><i class="bi bi-telephone"></i> <a href="tel:{{ cita.cliente.telefono }}">{{ cita.cliente.telefono }}</a></p>{% endif %}
+      <p class="mb-0 mt-3"><span class="badge text-bg-light border">{{ total_visitas }} visita{{ total_visitas|pluralize }} anterior{{ total_visitas|pluralize:"es" }}</span></p>
+    </div>
+    {% if visitas %}
+      <div class="hf-card p-4">
+        <h6 class="text-uppercase small text-muted mb-3">Últimos servicios</h6>
+        <ul class="list-unstyled mb-0 small">
+          {% for v in visitas %}
+            <li class="d-flex justify-content-between border-bottom py-2"><span>{{ v.servicio.nombre }}</span><span class="text-muted">{{ v.fecha|date:"d-m-Y" }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

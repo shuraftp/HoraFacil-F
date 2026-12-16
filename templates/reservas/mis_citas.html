@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Mis citas{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h2 mb-1">Mis citas</h1>
+    <p class="text-muted mb-0">Tus próximas horas y tu historial.</p>
+  </div>
+  <a href="{% url 'reservas:agendar' %}" class="btn btn-gold"><i class="bi bi-calendar-plus"></i> Nueva hora</a>
+</div>
+
+<h5 class="mb-3">Próximas</h5>
+<div class="row g-3 mb-5">
+  {% for c in proximas %}
+    <div class="col-md-6 col-lg-4">
+      <div class="hf-card p-4 h-100 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <div class="text-capitalize fw-semibold">{{ c.fecha|date:"l j \d\e F" }}</div>
+            <div class="hf-precio">{{ c.hora_inicio|time:"H:i" }} <small class="text-muted fs-6 fw-normal">– {{ c.hora_fin|time:"H:i" }}</small></div>
+          </div>
+          {% include "partials/_estado.html" with cita=c %}
+        </div>
+        <p class="mb-1"><i class="bi bi-scissors text-gold"></i> {{ c.servicio.nombre }} · ${{ c.servicio.precio|intcomma }}</p>
+        <p class="mb-3"><i class="bi bi-person text-gold"></i> {{ c.barbero.nombre }}</p>
+        {% if c.puede_cancelar %}
+          <form method="post" action="{% url 'reservas:cancelar_cita' c.pk %}" class="mt-auto"
+                onsubmit="return confirm('¿Seguro que quieres cancelar esta cita?');">
+            {% csrf_token %}
+            <button class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-x-circle"></i> Cancelar cita</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="hf-card hf-vacio"><i class="bi bi-calendar2-x"></i>No tienes horas agendadas.
+        <div class="mt-3"><a href="{% url 'reservas:agendar' %}" class="btn btn-gold">Agendar ahora</a></div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+{% if historial %}
+<h5 class="mb-3">Historial</h5>
+<div class="hf-card p-2">
+  <div class="table-responsive">
+    <table class="table table-hf align-middle mb-0">
+      <thead><tr><th>Fecha</th><th>Hora</th><th>Servicio</th><th>Barbero</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for c in historial %}
+          <tr>
+            <td>{{ c.fecha|date:"d-m-Y" }}</td>
+            <td>{{ c.hora_inicio|time:"H:i" }}</td>
+            <td>{{ c.servicio.nombre }}</td>
+            <td>{{ c.barbero.nombre }}</td>
+            <td>{% include "partials/_estado.html" with cita=c %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

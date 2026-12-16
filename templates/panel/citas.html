@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Citas{% endblock %}
+{% block content %}
+{% include "panel/_encabezado.html" with titulo_pagina="Todas las citas" %}
+
+<form method="get" class="hf-card p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label small">Fecha</label>{{ filtro.fecha }}</div>
+    <div class="col-md-3"><label class="form-label small">Barbero</label>{{ filtro.barbero }}</div>
+    <div class="col-md-3"><label class="form-label small">Estado</label>{{ filtro.estado }}</div>
+    <div class="col-md-3 d-flex gap-2">
+      <button class="btn btn-dark-hf flex-grow-1"><i class="bi bi-funnel"></i> Filtrar</button>
+      <a href="{% url 'reservas:panel_citas' %}" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+  </div>
+</form>
+
+<div class="hf-card p-2">
+  <div class="table-responsive">
+    <table class="table table-hf align-middle mb-0">
+      <thead><tr><th>Fecha</th><th>Hora</th><th>Cliente</th><th>Servicio</th><th>Barbero</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for c in pagina %}
+          <tr>
+            <td>{{ c.fecha|date:"d-m-Y" }}</td>
+            <td>{{ c.hora_inicio|time:"H:i" }}</td>
+            <td>{{ c.cliente.nombre_visible }}</td>
+            <td>{{ c.servicio.nombre }}</td>
+            <td>{{ c.barbero.nombre }}</td>
+            <td>{% include "partials/_estado.html" with cita=c %}</td>
+            <td class="text-end"><a href="{% url 'reservas:cita_detalle' c.pk %}" class="btn btn-sm btn-outline-dark">Ver</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7"><div class="hf-vacio"><i class="bi bi-search"></i>No se encontraron citas.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pagina.has_other_pages %}
+<nav class="mt-4" aria-label="Paginación">
+  <ul class="pagination justify-content-center">
+    {% if pagina.has_previous %}<li class="page-item"><a class="page-link" href="?{{ params }}&page={{ pagina.previous_page_number }}">Anterior</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span></li>
+    {% if pagina.has_next %}<li class="page-item"><a class="page-link" href="?{{ params }}&page={{ pagina.next_page_number }}">Siguiente</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Crear cuenta{% endblock %}
+{% block content %}
+<div class="hf-auth-card ancho">
+  <div class="hf-card p-4 p-md-5">
+    <div class="text-center mb-4">
+      <span class="hf-icon-circle mb-2"><i class="bi bi-person-plus"></i></span>
+      <h2 class="h3">Crea tu cuenta</h2>
+      <p class="text-muted">Es gratis y te permite agendar en segundos.</p>
+    </div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for e in form.non_field_errors %}<div class="alert alert-danger py-2">{{ e }}</div>{% endfor %}
+      <div class="row">
+        <div class="col-md-6">{% include "partials/_field.html" with field=form.first_name %}</div>
+        <div class="col-md-6">{% include "partials/_field.html" with field=form.last_name %}</div>
+        <div class="col-md-6">{% include "partials/_field.html" with field=form.username %}</div>
+        <div class="col-md-6">{% include "partials/_field.html" with field=form.telefono %}</div>
+        <div class="col-12">{% include "partials/_field.html" with field=form.email %}</div>
+        <div class="col-md-6">{% include "partials/_field.html" with field=form.password1 %}</div>
+        <div class="col-md-6">{% include "partials/_field.html" with field=form.password2 %}</div>
+      </div>
+      <button class="btn btn-gold w-100 py-2 mt-2">Crear cuenta</button>
+    </form>
+    <p class="text-center mt-4 mb-0">¿Ya tienes cuenta? <a href="{% url 'usuarios:login' %}" class="fw-semibold">Inicia sesión</a></p>
+  </div>
+</div>
+{% endblock %}

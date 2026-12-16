@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+{% include "panel/_encabezado.html" with titulo_pagina=titulo %}
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="hf-card p-4 h-100">
+        <h5 class="mb-3"><i class="bi bi-person-badge text-gold"></i> Cuenta de acceso</h5>
+        <div class="row">
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.first_name %}</div>
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.last_name %}</div>
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.username %}</div>
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.telefono %}</div>
+          <div class="col-12">{% include "partials/_field.html" with field=form.email %}</div>
+          <div class="col-12">{% include "partials/_field.html" with field=form.password %}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="hf-card p-4 h-100">
+        <h5 class="mb-3"><i class="bi bi-scissors text-gold"></i> Perfil profesional</h5>
+        {% include "partials/_field.html" with field=form.especialidad %}
+        {% include "partials/_field.html" with field=form.biografia %}
+        {% include "partials/_field.html" with field=form.servicios %}
+        {% include "partials/_field.html" with field=form.activo %}
+      </div>
+    </div>
+  </div>
+  <div class="d-flex gap-2 justify-content-end mt-4">
+    <a href="{% url 'reservas:panel_barberos' %}" class="btn btn-outline-secondary">Cancelar</a>
+    <button class="btn btn-gold px-4"><i class="bi bi-save"></i> Guardar</button>
+  </div>
+</form>
+{% endblock %}
