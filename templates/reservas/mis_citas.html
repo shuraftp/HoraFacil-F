@@ -10,6 +10,8 @@
   <a href="{% url 'reservas:agendar' %}" class="btn btn-gold"><i class="bi bi-calendar-plus"></i> Nueva hora</a>
 </div>
 
+{% include "partials/_aviso_sanciones.html" %}
+
 <h5 class="mb-3">Próximas</h5>
 <div class="row g-3 mb-5">
   {% for c in proximas %}
@@ -22,14 +24,53 @@
           </div>
           {% include "partials/_estado.html" with cita=c %}
         </div>
-        <p class="mb-1"><i class="bi bi-scissors text-gold"></i> {{ c.servicio.nombre }} · ${{ c.servicio.precio|intcomma }}</p>
+        <p class="mb-1"><i class="bi bi-scissors text-gold"></i> {{ c.servicio.nombre }} · ${{ c.total|intcomma }}</p>
+        {% if c.recargo %}<p class="small text-danger mb-1"><i class="bi bi-exclamation-circle"></i> Incluye recargo pendiente por sanciones de ${{ c.recargo|intcomma }}</p>{% endif %}
         <p class="mb-3"><i class="bi bi-person text-gold"></i> {{ c.barbero.nombre }}</p>
         {% if c.puede_cancelar %}
-          <form method="post" action="{% url 'reservas:cancelar_cita' c.pk %}" class="mt-auto"
-                onsubmit="return confirm('¿Seguro que quieres cancelar esta cita?');">
-            {% csrf_token %}
-            <button class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-x-circle"></i> Cancelar cita</button>
-          </form>
+          <button type="button" class="btn btn-outline-danger btn-sm w-100 mt-auto"
+                  data-bs-toggle="modal" data-bs-target="#cancelar-{{ c.pk }}">
+            <i class="bi bi-x-circle"></i> Cancelar cita
+          </button>
+
+          {# Confirmación final de cancelación #}
+          <div class="modal fade" id="cancelar-{{ c.pk }}" tabindex="-1" aria-labelledby="cancelar-titulo-{{ c.pk }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <form method="post" action="{% url 'reservas:cancelar_cita' c.pk %}" class="modal-content">
+                {% csrf_token %}
+                <div class="modal-header">
+                  <h5 class="modal-title" id="cancelar-titulo-{{ c.pk }}">¿Seguro que quieres cancelar tu hora?</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                  <p class="mb-3">
+                    <strong>{{ c.servicio.nombre }}</strong> con {{ c.barbero.nombre }}<br>
+                    {{ c.fecha|date:"l j \d\e F"|capfirst }} a las {{ c.hora_inicio|time:"H:i" }}
+                  </p>
+                  {% if c.cancelar_seria_falta %}
+                    <div class="alert alert-warning small d-flex gap-2">
+                      <i class="bi bi-exclamation-triangle-fill"></i>
+                      <div>Estás cancelando con menos de un día de aviso: <strong>esta cancelación contará como falta</strong>.
+                        {% if sanciones.faltas_restantes == 1 %}Con ella completarás {{ faltas_para_sancion }} faltas y se sumará un recargo de ${{ monto_recargo|intcomma }} a tu próxima cita.{% endif %}
+                      </div>
+                    </div>
+                  {% else %}
+                    <p class="small text-muted">Cancelas con anticipación, así que no se registra ninguna falta.</p>
+                  {% endif %}
+                  {% if c.recargo %}
+                    <p class="small text-danger">Esta reserva tiene un recargo de ${{ c.recargo|intcomma }}. Si la cancelas, el recargo pasará a tu siguiente cita.</p>
+                  {% endif %}
+                  <label for="motivo-{{ c.pk }}" class="form-label fw-medium">Motivo <span class="text-muted fw-normal">(opcional)</span></label>
+                  <textarea name="motivo" id="motivo-{{ c.pk }}" rows="3" maxlength="300" class="form-control"
+                            placeholder="Ej: me surgió un imprevisto en el trabajo"></textarea>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">No, mantener mi hora</button>
+                  <button type="submit" class="btn btn-danger"><i class="bi bi-x-circle"></i> Sí, cancelar mi hora</button>
+                </div>
+              </form>
+            </div>
+          </div>
         {% endif %}
       </div>
     </div>
@@ -47,7 +88,7 @@
 <div class="hf-card p-2">
   <div class="table-responsive">
     <table class="table table-hf align-middle mb-0">
-      <thead><tr><th>Fecha</th><th>Hora</th><th>Servicio</th><th>Barbero</th><th>Estado</th></tr></thead>
+      <thead><tr><th>Fecha</th><th>Hora</th><th>Servicio</th><th>Barbero</th><th>Estado</th><th>Falta</th></tr></thead>
       <tbody>
         {% for c in historial %}
           <tr>
@@ -55,7 +96,10 @@
             <td>{{ c.hora_inicio|time:"H:i" }}</td>
             <td>{{ c.servicio.nombre }}</td>
             <td>{{ c.barbero.nombre }}</td>
-            <td>{% include "partials/_estado.html" with cita=c %}</td>
+            <td>{% include "partials/_estado.html" with cita=c %}
+              {% if c.motivo_cancelacion %}<div class="small text-muted mt-1">«{{ c.motivo_cancelacion }}»</div>{% endif %}
+            </td>
+            <td>{% if c.cuenta_como_falta %}<span class="badge text-bg-danger">Sí</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
           </tr>
         {% endfor %}
       </tbody>
@@ -63,4 +107,9 @@
   </div>
 </div>
 {% endif %}
+
+<details class="mt-4 small">
+  <summary class="fw-medium">Condiciones de reserva y cancelación</summary>
+  <div class="mt-2">{% include "partials/_politica_reservas.html" %}</div>
+</details>
 {% endblock %}

@@ -1,0 +1,17 @@
+{% load humanize %}
+{% comment %}Aviso del estado de sanciones del cliente. Requiere sanciones, faltas_para_sancion y monto_recargo.{% endcomment %}
+{% if sanciones.deuda %}
+  <div class="alert alert-warning d-flex gap-2"><i class="bi bi-exclamation-triangle-fill"></i>
+    <div>
+      Tienes un <strong>recargo pendiente de ${{ sanciones.deuda|intcomma }}</strong> por acumular faltas.
+      Se cobra en tu <strong>próxima cita del calendario</strong>{% if sanciones.proxima_cita %}
+      (hoy es la del {{ sanciones.proxima_cita.fecha|date:"d-m-Y" }} a las {{ sanciones.proxima_cita.hora_inicio|time:"H:i" }}){% endif %}.
+      Si agendas una hora, el recargo pasa a esa nueva hora.
+      {% if sanciones.faltas_en_ciclo %}Total faltas actuales <strong>{{ sanciones.faltas_en_ciclo }}</strong>, con <strong>{{ sanciones.faltas_restantes }}</strong> más se suman ${{ monto_recargo|intcomma }}.{% endif %}
+    </div>
+  </div>
+{% elif sanciones.faltas_en_ciclo %}
+  <div class="alert alert-info d-flex gap-2"><i class="bi bi-info-circle-fill"></i>
+    <div>Llevas {{ sanciones.faltas_en_ciclo }} falta{{ sanciones.faltas_en_ciclo|pluralize }} por cancelar o no asistir. Con {{ sanciones.faltas_restantes }} más, se sumará un recargo de ${{ monto_recargo|intcomma }} a tu próxima cita.</div>
+  </div>
+{% endif %}

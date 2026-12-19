@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from django.contrib import messages
 from django.db.models import Count, Q, Sum
+from django.utils import timezone
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -12,6 +13,7 @@ from usuarios.models import Usuario
 
 from .disponibilidad import ahora_local
 from .models import Barbero, Cita
+from .sanciones import reasignar_recargos
 
 
 def _fecha_param(request):
@@ -36,6 +38,7 @@ def agenda_barbero(request):
         .order_by("hora_inicio")
     )
     no_canceladas = citas_dia.exclude(estado=Cita.Estado.CANCELADA)
+    atendidas = no_canceladas.exclude(estado=Cita.Estado.NO_ASISTIO)
 
     # Tira semanal con el número de citas de cada día
     lunes = fecha - timedelta(days=fecha.weekday())
@@ -51,6 +54,14 @@ def agenda_barbero(request):
         for i in range(7)
     ]
 
+    resumen = no_canceladas.aggregate(
+        total=Count("id"),
+        pendientes=Count("id", filter=Q(estado=Cita.Estado.PENDIENTE)),
+        completadas=Count("id", filter=Q(estado=Cita.Estado.COMPLETADA)),
+    )
+    montos = atendidas.aggregate(p=Sum("servicio__precio"), r=Sum("recargo"))
+    resumen["ingresos"] = (montos["p"] or 0) + (montos["r"] or 0)  # sin "no se presentó"
+
     contexto = {
         "barbero": barbero,
         "fecha": fecha,
@@ -61,12 +72,7 @@ def agenda_barbero(request):
         "citas": citas_dia,
         "horario": barbero.horarios.filter(dia_semana=fecha.weekday(), activo=True).first(),
         "dia_libre": barbero.dias_libres.filter(fecha=fecha).first(),
-        "resumen": no_canceladas.aggregate(
-            total=Count("id"),
-            pendientes=Count("id", filter=Q(estado=Cita.Estado.PENDIENTE)),
-            completadas=Count("id", filter=Q(estado=Cita.Estado.COMPLETADA)),
-            ingresos=Sum("servicio__precio"),
-        ),
+        "resumen": resumen,
         "calificacion": barbero.resumen_calificaciones(),
         "pendientes_futuras": barbero.citas.filter(
             fecha__gte=hoy, estado=Cita.Estado.PENDIENTE
@@ -105,10 +111,22 @@ def cita_detalle(request, pk):
 def cambiar_estado(request, pk):
     cita = _obtener_cita(request, pk)
     nuevo = request.POST.get("estado")
-    if nuevo in cita.TRANSICIONES[cita.estado]:
-        cita.estado = nuevo
-        cita.save(update_fields=["estado", "actualizada"])
-        messages.success(request, f"La cita quedó «{cita.get_estado_display()}».")
-    else:
+    if nuevo not in [e for e, _ in cita.estados_siguientes]:
         messages.error(request, "Cambio de estado no permitido.")
+        return redirect("reservas:cita_detalle", pk=cita.pk)
+
+    campos = ["estado", "cuenta_como_falta", "actualizada"]
+    cita.estado = nuevo
+    if nuevo == Cita.Estado.CANCELADA:
+        # Cancelación del local: nunca cuenta como falta del cliente
+        cita.cancelada_en = timezone.now()
+        cita.cancelada_por = Cita.CanceladaPor.ADMIN if request.user.es_admin else Cita.CanceladaPor.BARBERO
+        cita.cuenta_como_falta = False
+        campos += ["cancelada_en", "cancelada_por"]
+    else:
+        # NO_ASISTIO suma una falta; COMPLETADA (incluida la corrección de un "no se presentó") la quita
+        cita.cuenta_como_falta = nuevo == Cita.Estado.NO_ASISTIO
+    cita.save(update_fields=campos)
+    reasignar_recargos(cita.cliente)  # recalcula la deuda y la pone en su próxima cita
+    messages.success(request, f"La cita quedó «{cita.get_estado_display()}».")
     return redirect("reservas:cita_detalle", pk=cita.pk)

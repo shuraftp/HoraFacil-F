@@ -135,13 +135,22 @@ class Cita(models.Model):
         CONFIRMADA = "CONFIRMADA", "Confirmada"
         COMPLETADA = "COMPLETADA", "Completada"
         CANCELADA = "CANCELADA", "Cancelada"
+        NO_ASISTIO = "NO_ASISTIO", "No se presentó"
 
-    # Cambios de estado permitidos para el barbero/administrador
+    class CanceladaPor(models.TextChoices):
+        CLIENTE = "CLIENTE", "Cliente"
+        BARBERO = "BARBERO", "Barbero"
+        ADMIN = "ADMIN", "Administrador"
+
+    # Cambios de estado permitidos para el barbero/administrador.
+    # NO_ASISTIO solo se ofrece cuando la hora ya pasó (ver estados_siguientes).
+    # NO_ASISTIO -> COMPLETADA permite corregir un error (el cliente sí llegó).
     TRANSICIONES = {
-        Estado.PENDIENTE: [Estado.CONFIRMADA, Estado.CANCELADA],
-        Estado.CONFIRMADA: [Estado.COMPLETADA, Estado.CANCELADA],
+        Estado.PENDIENTE: [Estado.CONFIRMADA, Estado.CANCELADA, Estado.NO_ASISTIO],
+        Estado.CONFIRMADA: [Estado.COMPLETADA, Estado.CANCELADA, Estado.NO_ASISTIO],
         Estado.COMPLETADA: [],
         Estado.CANCELADA: [],
+        Estado.NO_ASISTIO: [Estado.COMPLETADA],
     }
 
     cliente = models.ForeignKey(
@@ -154,6 +163,15 @@ class Cita(models.Model):
     hora_fin = models.TimeField()
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
     notas = models.TextField("notas para el barbero", blank=True)
+    # Recargo por sanción, fijado al momento de agendar (no se recalcula después)
+    recargo = models.PositiveIntegerField("recargo ($)", default=0)
+    acepto_condiciones = models.BooleanField("aceptó condiciones de reserva", default=False)
+    # Cancelación
+    motivo_cancelacion = models.TextField("motivo de cancelación", blank=True)
+    cancelada_en = models.DateTimeField(null=True, blank=True)
+    cancelada_por = models.CharField(max_length=10, choices=CanceladaPor.choices, blank=True)
+    # True si esta cita suma para la sanción (cancelación tardía del cliente o no se presentó)
+    cuenta_como_falta = models.BooleanField(default=False)
     creada = models.DateTimeField(auto_now_add=True)
     actualizada = models.DateTimeField(auto_now=True)
 
@@ -178,8 +196,16 @@ class Cita(models.Model):
         return activa and self.es_futura
 
     @property
+    def total(self):
+        return self.servicio.precio + self.recargo
+
+    @property
     def estados_siguientes(self):
-        return [(e, self.Estado(e).label) for e in self.TRANSICIONES[self.estado]]
+        siguientes = self.TRANSICIONES[self.estado]
+        if self.es_futura:
+            # No se puede marcar "No se presentó" antes de la hora de la cita
+            siguientes = [e for e in siguientes if e != self.Estado.NO_ASISTIO]
+        return [(e, self.Estado(e).label) for e in siguientes]
 
     @property
     def color_estado(self):
@@ -188,6 +214,7 @@ class Cita(models.Model):
             self.Estado.CONFIRMADA: "primary",
             self.Estado.COMPLETADA: "success",
             self.Estado.CANCELADA: "secondary",
+            self.Estado.NO_ASISTIO: "danger",
         }[self.estado]
 
 

@@ -56,7 +56,7 @@
               <div class="hf-hora">{{ c.hora_inicio|time:"H:i" }}<div class="small text-muted fw-normal">{{ c.hora_fin|time:"H:i" }}</div></div>
               <div class="flex-grow-1">
                 <div class="fw-semibold">{{ c.cliente.nombre_visible }}</div>
-                <div class="small text-muted"><i class="bi bi-scissors"></i> {{ c.servicio.nombre }} · {{ c.servicio.duracion_minutos }} min · ${{ c.servicio.precio|intcomma }}</div>
+                <div class="small text-muted"><i class="bi bi-scissors"></i> {{ c.servicio.nombre }} · {{ c.servicio.duracion_minutos }} min · ${{ c.total|intcomma }}{% if c.recargo %} <span class="text-danger">(incl. recargo)</span>{% endif %}</div>
                 {% if c.notas %}<div class="small mt-1"><i class="bi bi-chat-left-text text-gold"></i> {{ c.notas|truncatechars:70 }}</div>{% endif %}
               </div>
               <div class="text-end">

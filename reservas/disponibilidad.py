@@ -1,6 +1,7 @@
 """Cálculo de horas disponibles y creación segura de citas."""
 from datetime import datetime, timedelta
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
@@ -66,14 +67,18 @@ def motivo_sin_horas(barbero, fecha):
 
 
 @transaction.atomic
-def crear_cita(cliente, barbero, servicio, fecha, hora, notas=""):
+def crear_cita(cliente, barbero, servicio, fecha, hora, notas="", acepta_condiciones=False):
+    from .sanciones import reasignar_recargos  # import local: sanciones importa models
+
     # Bloquea la fila del barbero para evitar que dos clientes tomen la misma hora a la vez.
     barbero = Barbero.objects.select_for_update().get(pk=barbero.pk)
+    # Bloquea la fila del cliente: dos reservas simultáneas no pueden saltarse la sanción.
+    get_user_model().objects.select_for_update().get(pk=cliente.pk)
     if hora not in horas_disponibles(barbero, servicio, fecha):
         raise HoraNoDisponible("La hora seleccionada ya no está disponible. Elige otra, por favor.")
     inicio = datetime.combine(fecha, hora)
     fin = inicio + timedelta(minutes=servicio.duracion_minutos)
-    return Cita.objects.create(
+    cita = Cita.objects.create(
         cliente=cliente,
         barbero=barbero,
         servicio=servicio,
@@ -81,4 +86,32 @@ def crear_cita(cliente, barbero, servicio, fecha, hora, notas=""):
         hora_inicio=hora,
         hora_fin=fin.time(),
         notas=notas,
+        acepto_condiciones=acepta_condiciones,
     )
+    # El recargo va a la cita más temprana del calendario: puede quedar en esta o en otra
+    reasignar_recargos(cliente)
+    cita.refresh_from_db()
+    return cita
+
+
+@transaction.atomic
+def cancelar_por_cliente(cita, motivo=""):
+    """Cancela la cita del cliente. Devuelve True si la cancelación cuenta como falta."""
+    from .sanciones import es_cancelacion_tardia, reasignar_recargos
+
+    cita = Cita.objects.select_for_update().get(pk=cita.pk)
+    if not cita.puede_cancelar:
+        raise ValueError("Esta cita ya no se puede cancelar.")
+    cita.estado = Cita.Estado.CANCELADA
+    cita.motivo_cancelacion = motivo.strip()[:300]
+    cita.cancelada_en = timezone.now()
+    cita.cancelada_por = Cita.CanceladaPor.CLIENTE
+    cita.cuenta_como_falta = es_cancelacion_tardia(cita, ahora_local())
+    cita.save(
+        update_fields=[
+            "estado", "motivo_cancelacion", "cancelada_en", "cancelada_por",
+            "cuenta_como_falta", "actualizada",
+        ]
+    )
+    reasignar_recargos(cita.cliente)  # el recargo de esta cita (si tenía) pasa a la siguiente
+    return cita.cuenta_como_falta

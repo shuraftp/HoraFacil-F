@@ -56,10 +56,11 @@ class AccesoPorRolTests(BaseDatos):
         self.client.force_login(self.cliente)
         r = self.client.post(reverse("reservas:agendar"), {
             "servicio": self.servicio.pk, "barbero": self.barbero.pk,
-            "fecha": self.manana.isoformat(), "hora": "10:00",
+            "fecha": self.manana.isoformat(), "hora": "10:00", "acepta_condiciones": "on",
         })
         self.assertRedirects(r, reverse("reservas:mis_citas"))
         self.assertEqual(Cita.objects.count(), 1)
+        self.assertTrue(Cita.objects.get().acepto_condiciones)
 
     def test_api_disponibilidad(self):
         self.client.force_login(self.cliente)
@@ -192,3 +193,147 @@ class PromedioEnOtrasVistasTests(BaseDatos):
         resp = self.client.get(reverse("reservas:agenda_barbero"))
         self.assertEqual(resp.context["calificacion"], {"promedio": 4.25, "total": 2})
         self.assertContains(resp, "2 calificaciones")
+
+
+class SancionesTests(BaseDatos):
+    """Cancelación con motivo, faltas, recargo de $3.000 y sus vías de escape."""
+
+    def cita(self, dias, estado=Cita.Estado.PENDIENTE, hora=time(10, 0), **extra):
+        fecha = ahora_local().date() + timedelta(days=dias)
+        return Cita.objects.create(
+            cliente=self.cliente, barbero=self.barbero, servicio=self.servicio, fecha=fecha,
+            hora_inicio=hora, hora_fin=time(hora.hour + 1, 0), estado=estado, **extra,
+        )
+
+    def faltas(self, n):
+        for i in range(n):
+            self.cita(-10 - i, estado=Cita.Estado.CANCELADA, cuenta_como_falta=True)
+
+    def agendar(self, hora="10:00"):
+        return crear_cita(self.cliente, self.barbero, self.servicio, self.manana, time.fromisoformat(hora))
+
+    def cancelar(self, cita, motivo=""):
+        self.client.force_login(self.cliente)
+        return self.client.post(reverse("reservas:cancelar_cita", args=[cita.pk]), {"motivo": motivo})
+
+    def test_cancelar_con_anticipacion_guarda_motivo_y_no_es_falta(self):
+        c = self.cita(5)
+        self.cancelar(c, "Viaje de trabajo")
+        c.refresh_from_db()
+        self.assertEqual(c.estado, Cita.Estado.CANCELADA)
+        self.assertEqual(c.motivo_cancelacion, "Viaje de trabajo")
+        self.assertEqual(c.cancelada_por, Cita.CanceladaPor.CLIENTE)
+        self.assertFalse(c.cuenta_como_falta)
+
+    def test_cancelar_el_dia_anterior_es_falta(self):
+        c = self.cita(1)
+        self.cancelar(c)  # sin motivo: es opcional
+        c.refresh_from_db()
+        self.assertTrue(c.cuenta_como_falta)
+
+    def test_tres_faltas_generan_un_recargo(self):
+        self.faltas(2)
+        self.assertEqual(self.agendar("10:00").recargo, 0)
+        Cita.objects.all().filter(estado=Cita.Estado.PENDIENTE).delete()
+        self.faltas(1)
+        con_recargo = self.agendar("11:00")
+        self.assertEqual(con_recargo.recargo, 3000)
+        self.assertEqual(con_recargo.total, 10000 + 3000)
+        # Una cita posterior no paga de nuevo
+        self.assertEqual(self.agendar("12:00").recargo, 0)
+
+    def test_agendar_antes_traslada_el_recargo(self):
+        """El truco: agendar 22:00 (con recargo) y luego 21:00. El recargo debe pasar a la de las 21:00."""
+        self.faltas(3)
+        tarde = self.agendar("12:00")
+        self.assertEqual(tarde.recargo, 3000)
+        temprano = self.agendar("10:00")
+        tarde.refresh_from_db()
+        self.assertEqual((temprano.recargo, tarde.recargo), (3000, 0))
+        # Y si cancela la temprana, vuelve a la de las 12:00
+        self.cancelar(temprano)
+        tarde.refresh_from_db()
+        self.assertEqual(tarde.recargo, 3000)
+
+    def test_recargos_se_suman(self):
+        self.faltas(7)  # 2 recargos completos + 1 falta
+        self.assertEqual(self.agendar().recargo, 6000)
+
+    def test_nueva_falta_se_suma_a_una_cita_ya_agendada(self):
+        self.faltas(5)
+        agendada = self.agendar("10:00")
+        self.assertEqual(agendada.recargo, 3000)
+        otra = self.cita(1, hora=time(12, 0))
+        self.cancelar(otra)  # cancelación tardía: 6.ª falta
+        agendada.refresh_from_db()
+        self.assertEqual(agendada.recargo, 6000)
+
+    def test_cancelar_la_cita_con_recargo_no_borra_la_sancion(self):
+        self.faltas(3)
+        con_recargo = self.agendar()
+        self.assertEqual(con_recargo.recargo, 3000)
+        Cita.objects.filter(pk=con_recargo.pk).update(fecha=ahora_local().date() + timedelta(days=5))
+        self.cancelar(con_recargo)  # con anticipación: no suma falta, pero la deuda sigue
+        con_recargo.refresh_from_db()
+        self.assertEqual(con_recargo.recargo, 0)
+        self.assertEqual(self.agendar().recargo, 3000)
+
+    def test_no_asistir_a_la_cita_con_recargo_no_borra_la_sancion(self):
+        self.faltas(3)
+        pasada = self.cita(-1, estado=Cita.Estado.CONFIRMADA, recargo=3000)
+        self.client.force_login(self.barbero.usuario)
+        self.client.post(reverse("reservas:cambiar_estado", args=[pasada.pk]), {"estado": "NO_ASISTIO"})
+        pasada.refresh_from_db()
+        self.assertEqual(pasada.recargo, 0)
+        self.assertEqual(self.agendar().recargo, 3000)  # 4 faltas: sigue debiendo 1 recargo
+
+    def test_completar_la_cita_con_recargo_salda_la_sancion(self):
+        self.faltas(3)
+        self.cita(-1, estado=Cita.Estado.COMPLETADA, recargo=3000)
+        primera = self.agendar("10:00")
+        self.assertEqual(primera.recargo, 0)
+        self.faltas(3)  # 6 faltas, 1 recargo pagado: debe 3.000
+        segunda = self.agendar("11:00")
+        primera.refresh_from_db()
+        # La deuda va a la cita más temprana (10:00), no a la recién agendada
+        self.assertEqual((primera.recargo, segunda.recargo), (3000, 0))
+
+    def test_no_se_presento_solo_despues_de_la_hora_y_cuenta_como_falta(self):
+        self.client.force_login(self.barbero.usuario)
+        url = lambda c: reverse("reservas:cambiar_estado", args=[c.pk])  # noqa: E731
+        futura = self.cita(1)
+        self.client.post(url(futura), {"estado": "NO_ASISTIO"})
+        futura.refresh_from_db()
+        self.assertEqual(futura.estado, Cita.Estado.PENDIENTE)
+
+        pasada = self.cita(-1, estado=Cita.Estado.CONFIRMADA)
+        self.client.post(url(pasada), {"estado": "NO_ASISTIO"})
+        pasada.refresh_from_db()
+        self.assertEqual((pasada.estado, pasada.cuenta_como_falta), (Cita.Estado.NO_ASISTIO, True))
+
+        self.client.post(url(pasada), {"estado": "COMPLETADA"})  # corrección: sí asistió
+        pasada.refresh_from_db()
+        self.assertEqual((pasada.estado, pasada.cuenta_como_falta), (Cita.Estado.COMPLETADA, False))
+
+    def test_cancelacion_del_barbero_no_es_falta(self):
+        c = self.cita(1)
+        self.client.force_login(self.barbero.usuario)
+        self.client.post(reverse("reservas:cambiar_estado", args=[c.pk]), {"estado": "CANCELADA"})
+        c.refresh_from_db()
+        self.assertEqual((c.estado, c.cancelada_por, c.cuenta_como_falta),
+                         (Cita.Estado.CANCELADA, Cita.CanceladaPor.BARBERO, False))
+
+    def test_agendar_exige_aceptar_condiciones(self):
+        self.client.force_login(self.cliente)
+        self.client.post(reverse("reservas:agendar"), {
+            "servicio": self.servicio.pk, "barbero": self.barbero.pk,
+            "fecha": self.manana.isoformat(), "hora": "10:00",
+        })
+        self.assertFalse(Cita.objects.exists())
+
+    def test_paginas_muestran_la_sancion(self):
+        self.faltas(3)
+        self.cita(3)
+        self.client.force_login(self.cliente)
+        for nombre in ["agendar", "mis_citas"]:
+            self.assertContains(self.client.get(reverse(f"reservas:{nombre}")), "recargo pendiente")

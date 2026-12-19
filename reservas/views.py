@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.humanize.templatetags.humanize import intcomma
 from django.db.models import Avg, Count, OuterRef, Subquery
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,12 +16,14 @@ from .disponibilidad import (
     DIAS_MAXIMOS_RESERVA,
     HoraNoDisponible,
     ahora_local,
+    cancelar_por_cliente,
     crear_cita,
     horas_disponibles,
     motivo_sin_horas,
 )
-from .forms import CitaForm
+from .forms import CancelarCitaForm, CitaForm
 from .models import Barbero, Calificacion, Cita, Servicio
+from .sanciones import FALTAS_PARA_SANCION, MONTO_RECARGO, es_cancelacion_tardia, estado_sanciones
 
 
 def home(request):
@@ -99,6 +102,10 @@ def calificar_barbero(request, pk):
     return redirect("reservas:barberos")
 
 
+def _contexto_politica():
+    return {"faltas_para_sancion": FALTAS_PARA_SANCION, "monto_recargo": MONTO_RECARGO}
+
+
 @rol_requerido(Usuario.Rol.CLIENTE)
 def agendar(request):
     if request.method == "POST":
@@ -109,11 +116,16 @@ def agendar(request):
             except HoraNoDisponible as e:
                 messages.error(request, str(e))
             else:
-                messages.success(
-                    request,
+                texto = (
                     f"¡Listo! Tu hora con {cita.barbero.nombre} quedó agendada para el "
-                    f"{cita.fecha:%d-%m-%Y} a las {cita.hora_inicio:%H:%M}.",
+                    f"{cita.fecha:%d-%m-%Y} a las {cita.hora_inicio:%H:%M}."
                 )
+                if cita.recargo:
+                    texto += (
+                        f" Como es tu próxima cita, incluye el recargo pendiente de "
+                        f"${intcomma(cita.recargo)} por sanciones."
+                    )
+                messages.success(request, texto)
                 return redirect("reservas:mis_citas")
     else:
         form = CitaForm(
@@ -130,6 +142,8 @@ def agendar(request):
             "barberos": Barbero.objects.activos().select_related("usuario").prefetch_related("servicios"),
             "fecha_min": hoy,
             "fecha_max": hoy + timedelta(days=DIAS_MAXIMOS_RESERVA),
+            "sanciones": estado_sanciones(request.user),
+            **_contexto_politica(),
         },
     )
 
@@ -161,19 +175,49 @@ def mis_citas(request):
     hoy = ahora_local().date()
     citas = request.user.citas.select_related("barbero__usuario", "servicio")
     activas = [Cita.Estado.PENDIENTE, Cita.Estado.CONFIRMADA]
-    proximas = citas.filter(fecha__gte=hoy, estado__in=activas).order_by("fecha", "hora_inicio")
-    historial = citas.exclude(pk__in=proximas.values("pk")).order_by("-fecha", "-hora_inicio")[:30]
-    return render(request, "reservas/mis_citas.html", {"proximas": proximas, "historial": historial})
+    proximas_qs = citas.filter(fecha__gte=hoy, estado__in=activas).order_by("fecha", "hora_inicio")
+    historial = citas.exclude(pk__in=proximas_qs.values("pk")).order_by("-fecha", "-hora_inicio")[:30]
+    ahora = ahora_local()
+    proximas = list(proximas_qs)
+    for c in proximas:
+        c.cancelar_seria_falta = es_cancelacion_tardia(c, ahora)  # para avisar en la confirmación
+    return render(
+        request,
+        "reservas/mis_citas.html",
+        {
+            "proximas": proximas,
+            "historial": historial,
+            "sanciones": estado_sanciones(request.user),
+            **_contexto_politica(),
+        },
+    )
 
 
 @require_POST
 @rol_requerido(Usuario.Rol.CLIENTE)
 def cancelar_cita(request, pk):
     cita = get_object_or_404(Cita, pk=pk, cliente=request.user)
-    if cita.puede_cancelar:
-        cita.estado = Cita.Estado.CANCELADA
-        cita.save(update_fields=["estado", "actualizada"])
-        messages.success(request, "Tu cita fue cancelada.")
+    form = CancelarCitaForm(request.POST)
+    motivo = form.cleaned_data["motivo"] if form.is_valid() else ""
+    try:
+        es_falta = cancelar_por_cliente(cita, motivo)
+    except ValueError as e:
+        messages.error(request, str(e))
+        return redirect("reservas:mis_citas")
+
+    if es_falta:
+        s = estado_sanciones(request.user)
+        if s.deuda and s.faltas_en_ciclo == 0:
+            detalle = (
+                f"Sumaste {FALTAS_PARA_SANCION} faltas: tu recargo pendiente ahora es de "
+                f"${intcomma(s.deuda)} y se cobrará en tu próxima cita."
+            )
+        else:
+            detalle = f"Te faltan {s.faltas_restantes} para sumar un recargo de ${intcomma(MONTO_RECARGO)}."
+        messages.warning(
+            request,
+            f"Tu cita fue cancelada. Como la cancelaste con menos de un día de aviso, cuenta como falta. {detalle}",
+        )
     else:
-        messages.error(request, "Esta cita ya no se puede cancelar.")
+        messages.success(request, "Tu cita fue cancelada.")
     return redirect("reservas:mis_citas")

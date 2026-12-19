@@ -28,10 +28,12 @@ def panel(request):
         "pendientes": Cita.objects.filter(fecha__gte=hoy, estado=Cita.Estado.PENDIENTE).count(),
         "barberos": Barbero.objects.activos().count(),
         "servicios": Servicio.objects.filter(activo=True).count(),
-        "ingresos_mes": Cita.objects.filter(
-            estado=Cita.Estado.COMPLETADA, fecha__year=hoy.year, fecha__month=hoy.month
-        ).aggregate(t=Sum("servicio__precio"))["t"]
-        or 0,
+        "ingresos_mes": sum(
+            v or 0
+            for v in Cita.objects.filter(
+                estado=Cita.Estado.COMPLETADA, fecha__year=hoy.year, fecha__month=hoy.month
+            ).aggregate(p=Sum("servicio__precio"), r=Sum("recargo")).values()
+        ),
         "clientes": Usuario.objects.filter(rol=Usuario.Rol.CLIENTE).count(),
     }
     return render(

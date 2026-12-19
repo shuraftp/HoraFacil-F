@@ -1,0 +1,8 @@
+{% load humanize %}
+{% comment %}Condiciones de reserva y cancelación. Requiere faltas_para_sancion y monto_recargo en el contexto.{% endcomment %}
+<ul class="small mb-0 ps-3 hf-politica">
+  <li>Puedes cancelar tu hora desde «Mis citas»</li>
+  <li>Si cancelas <strong>el día anterior</strong> a tu cita o <strong>el mismo día</strong>, o <strong>no te presentas</strong>, se registra una falta. Cancelar con 2 días o más de anticipación no genera falta.</li>
+  <li>Cada <strong>{{ faltas_para_sancion }} faltas</strong> se suma un <strong>recargo de ${{ monto_recargo|intcomma }}</strong>. Los recargos se acumulan.</li>
+  <li>El recargo se cobra en tu <strong>próxima cita del calendario</strong>, sin importar en qué orden agendes. Si cancelas esa cita o no asistes, pasa a la siguiente.</li>
+</ul>

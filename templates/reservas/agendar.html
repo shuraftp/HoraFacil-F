@@ -7,7 +7,12 @@
   <p class="text-muted mb-0">Completa los pasos y confirma tu reserva.</p>
 </div>
 
-<form method="post" id="form-agendar" data-url-disponibilidad="{% url 'reservas:api_disponibilidad' %}" novalidate>
+{% include "partials/_aviso_sanciones.html" %}
+
+<form method="post" id="form-agendar" data-url-disponibilidad="{% url 'reservas:api_disponibilidad' %}"
+      data-deuda="{{ sanciones.deuda }}"
+      data-proxima="{% if sanciones.proxima_cita %}{{ sanciones.proxima_cita.fecha|date:'Y-m-d' }}T{{ sanciones.proxima_cita.hora_inicio|time:'H:i' }}{% endif %}"
+      novalidate>
   {% csrf_token %}
   {% if form.errors %}
     <div class="alert alert-danger">
@@ -25,7 +30,7 @@
           {% for s in servicios %}
             <div class="col-sm-6 hf-opcion">
               <input type="radio" name="servicio" id="srv-{{ s.pk }}" value="{{ s.pk }}"
-                     data-nombre="{{ s.nombre }}" data-precio="${{ s.precio|intcomma }}"
+                     data-nombre="{{ s.nombre }}" data-precio="{{ s.precio }}"
                      {% if form.servicio.value|stringformat:"s" == s.pk|stringformat:"s" %}checked{% endif %}>
               <label for="srv-{{ s.pk }}">
                 <div class="d-flex justify-content-between"><strong>{{ s.nombre }}</strong><span class="fw-semibold">${{ s.precio|intcomma }}</span></div>
@@ -90,12 +95,26 @@
           <dt>Barbero</dt><dd id="res-barbero">—</dd>
           <dt>Fecha</dt><dd id="res-fecha" class="text-capitalize">—</dd>
           <dt>Hora</dt><dd id="res-hora">—</dd>
+          <dt id="res-recargo-titulo" hidden>Recargo por sanción</dt>
+          <dd id="res-recargo" class="text-danger fw-semibold" hidden></dd>
           <dt>Total</dt><dd id="res-precio" class="hf-precio">—</dd>
         </dl>
+
+        <div class="border rounded-3 p-3 mb-3 bg-light">
+          <h6 class="small fw-semibold mb-2"><i class="bi bi-shield-exclamation text-gold"></i> Condiciones de reserva y cancelación</h6>
+          {% include "partials/_politica_reservas.html" %}
+          <div class="form-check mt-3 mb-0">
+            <input class="form-check-input" type="checkbox" name="acepta_condiciones" id="id_acepta_condiciones"
+                   {% if form.acepta_condiciones.value %}checked{% endif %}>
+            <label class="form-check-label small fw-medium" for="id_acepta_condiciones">
+              Leí y acepto las condiciones de reserva, incluida la sanción por cancelar tarde o no asistir.
+            </label>
+          </div>
+        </div>
+
         <button type="submit" id="btn-confirmar" class="btn btn-gold w-100 py-2" disabled>
           <i class="bi bi-check2-circle"></i> Confirmar reserva
         </button>
-        <p class="small text-muted mt-3 mb-0">Puedes cancelar tu hora desde «Mis citas» mientras no haya pasado.</p>
       </div>
     </div>
   </div>

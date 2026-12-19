@@ -21,8 +21,12 @@
       <div class="p-3 rounded-3 bg-light mb-4">
         <div class="d-flex justify-content-between flex-wrap gap-2">
           <h4 class="mb-1">{{ cita.servicio.nombre }}</h4>
-          <span class="hf-precio">${{ cita.servicio.precio|intcomma }}</span>
+          <span class="hf-precio">${{ cita.total|intcomma }}</span>
         </div>
+        {% if cita.recargo %}
+          <p class="small text-danger mb-2"><i class="bi bi-exclamation-circle"></i>
+            Servicio ${{ cita.servicio.precio|intcomma }} + recargo por sanción ${{ cita.recargo|intcomma }}</p>
+        {% endif %}
         <p class="mb-2 text-muted">{{ cita.servicio.descripcion|default:"Sin descripción." }}</p>
         <span class="badge text-bg-dark"><i class="bi bi-clock"></i> {{ cita.servicio.duracion_minutos }} minutos</span>
       </div>
@@ -30,8 +34,18 @@
       <h5 class="mb-2"><i class="bi bi-chat-left-text text-gold"></i> Notas del cliente</h5>
       <p class="mb-0 {% if not cita.notas %}text-muted fst-italic{% endif %}">{{ cita.notas|default:"El cliente no dejó notas."|linebreaksbr }}</p>
 
+      {% if cita.estado == "CANCELADA" %}
+        <div class="alert alert-secondary mt-4 mb-0">
+          <div class="fw-semibold mb-1"><i class="bi bi-x-circle"></i>
+            Cancelada{% if cita.cancelada_por %} por {{ cita.get_cancelada_por_display|lower }}{% endif %}{% if cita.cancelada_en %} el {{ cita.cancelada_en|date:"d-m-Y H:i" }}{% endif %}
+            {% if cita.cuenta_como_falta %}<span class="badge text-bg-danger ms-1">Cuenta como falta</span>{% endif %}
+          </div>
+          <div class="{% if not cita.motivo_cancelacion %}fst-italic text-muted{% endif %}">{{ cita.motivo_cancelacion|default:"Sin motivo indicado."|linebreaksbr }}</div>
+        </div>
+      {% endif %}
+
       <hr class="my-4">
-      <p class="small text-muted mb-0">Reservada el {{ cita.creada|date:"d-m-Y H:i" }}</p>
+      <p class="small text-muted mb-0">Reservada el {{ cita.creada|date:"d-m-Y H:i" }}{% if cita.acepto_condiciones %} · El cliente aceptó las condiciones de reserva{% endif %}</p>
     </div>
 
     {% if cita.estados_siguientes %}
@@ -40,13 +54,15 @@
         <div class="d-flex flex-wrap gap-2">
           {% for valor, etiqueta in cita.estados_siguientes %}
             <form method="post" action="{% url 'reservas:cambiar_estado' cita.pk %}"
-                  {% if valor == 'CANCELADA' %}onsubmit="return confirm('¿Cancelar esta cita?');"{% endif %}>
+                  {% if valor == 'CANCELADA' %}onsubmit="return confirm('¿Cancelar esta cita?');"{% elif valor == 'NO_ASISTIO' %}onsubmit="return confirm('¿Marcar que el cliente no se presentó? Contará como falta.');"{% endif %}>
               {% csrf_token %}
               <input type="hidden" name="estado" value="{{ valor }}">
               {% if valor == 'CONFIRMADA' %}
                 <button class="btn btn-primary"><i class="bi bi-check2"></i> Confirmar</button>
               {% elif valor == 'COMPLETADA' %}
-                <button class="btn btn-success"><i class="bi bi-check2-all"></i> Marcar como completada</button>
+                <button class="btn btn-success"><i class="bi bi-check2-all"></i> {% if cita.estado == 'NO_ASISTIO' %}Corregir: sí asistió{% else %}Marcar como completada{% endif %}</button>
+              {% elif valor == 'NO_ASISTIO' %}
+                <button class="btn btn-outline-dark"><i class="bi bi-person-x"></i> No se presentó</button>
               {% else %}
                 <button class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Cancelar</button>
               {% endif %}

@@ -16,6 +16,10 @@ class CitaForm(BootstrapFormMixin, forms.Form):
     fecha = forms.DateField()
     hora = forms.TimeField(error_messages={"required": "Selecciona una hora disponible."})
     notas = forms.CharField(max_length=300, required=False, widget=forms.Textarea)
+    acepta_condiciones = forms.BooleanField(
+        required=True,
+        error_messages={"required": "Debes aceptar las condiciones de reserva y cancelación."},
+    )
 
     def clean(self):
         datos = super().clean()
@@ -23,6 +27,10 @@ class CitaForm(BootstrapFormMixin, forms.Form):
         if servicio and barbero and not barbero.servicios.filter(pk=servicio.pk).exists():
             raise forms.ValidationError(f"{barbero.nombre} no realiza el servicio «{servicio}».")
         return datos
+
+
+class CancelarCitaForm(forms.Form):
+    motivo = forms.CharField(max_length=300, required=False, widget=forms.Textarea)
 
 
 class ServicioForm(BootstrapFormMixin, forms.ModelForm):

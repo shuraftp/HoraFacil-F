@@ -10,6 +10,21 @@ document.addEventListener("DOMContentLoaded", () => {
   const inputHora = form.querySelector("input[name=hora]");
   const contenedor = document.getElementById("horas-disponibles");
   const btnConfirmar = document.getElementById("btn-confirmar");
+  const checkCondiciones = document.getElementById("id_acepta_condiciones");
+  const deuda = Number(form.dataset.deuda) || 0;
+  const proxima = form.dataset.proxima; // "YYYY-MM-DDTHH:MM" de la cita que hoy lleva el recargo
+  const filaRecargo = [document.getElementById("res-recargo-titulo"), document.getElementById("res-recargo")];
+
+  // El recargo se cobra en la cita más temprana del calendario: aplica a esta reserva
+  // si no hay otra cita activa o si esta queda antes que la que hoy lo lleva.
+  function recargoDeEstaReserva() {
+    if (!deuda) return 0;
+    if (!proxima) return deuda;
+    if (!inputFecha.value || !inputHora.value) return 0;
+    return `${inputFecha.value}T${inputHora.value}` < proxima ? deuda : 0;
+  }
+  // Mismo formato que usa el proyecto en el servidor (intcomma): $15 000
+  const pesos = (n) => `$${n.toLocaleString("es-CL").replace(/\./g, "\u00a0")}`;
   const resumen = {
     servicio: document.getElementById("res-servicio"),
     barbero: document.getElementById("res-barbero"),
@@ -45,11 +60,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const s = valor(radiosServicio);
     const b = valor(radiosBarbero);
     resumen.servicio.textContent = s ? s.dataset.nombre : "—";
-    resumen.precio.textContent = s ? s.dataset.precio : "—";
+    const recargo = recargoDeEstaReserva();
+    filaRecargo.forEach((el) => { el.hidden = !recargo; });
+    filaRecargo[1].textContent = pesos(recargo);
+    resumen.precio.textContent = s ? pesos(Number(s.dataset.precio) + recargo) : "—";
     resumen.barbero.textContent = b ? b.dataset.nombre : "—";
     resumen.fecha.textContent = formatearFecha(inputFecha.value);
     resumen.hora.textContent = inputHora.value || "—";
-    btnConfirmar.disabled = !(s && b && inputFecha.value && inputHora.value);
+    btnConfirmar.disabled = !(s && b && inputFecha.value && inputHora.value && checkCondiciones.checked);
   }
 
   function mensaje(html) {
@@ -99,6 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
   radiosServicio.forEach((r) => r.addEventListener("change", () => { filtrarBarberos(); cargarHoras(); }));
   radiosBarbero.forEach((r) => r.addEventListener("change", cargarHoras));
   inputFecha.addEventListener("change", cargarHoras);
+  checkCondiciones.addEventListener("change", actualizarResumen);
 
   filtrarBarberos();
   cargarHoras();
