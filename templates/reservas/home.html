@@ -9,17 +9,45 @@
   <div class="container position-relative">
     <div class="row">
       <div class="col-lg-7">
-        <span class="badge rounded-pill bg-warning text-dark mb-3 px-3 py-2"><i class="bi bi-lightning-charge-fill"></i> Reserva en menos de 1 minuto</span>
-        <h1 class="mb-3">Tu próximo corte,<br><span class="text-gold">a un clic.</span></h1>
-        <p class="lead mb-4">Revisa los servicios, elige a tu barbero favorito y agenda la hora que más te acomode. Sin llamadas, sin esperas.</p>
-        <div class="d-flex gap-2 flex-wrap">
-          {% if user.is_authenticated %}
-            <a href="{% url 'usuarios:inicio' %}" class="btn btn-gold btn-lg px-4"><i class="bi bi-arrow-right-circle"></i> Ir a mi espacio</a>
-          {% else %}
+        {% if user.is_authenticated and user.es_admin %}
+          {# ---------- Administrador ---------- #}
+          <span class="badge rounded-pill bg-warning text-dark mb-3 px-3 py-2"><i class="bi bi-speedometer2"></i> Administración</span>
+          <h1 class="mb-3">Hola, {{ user.first_name|default:user.username }}.<br><span class="text-gold">Tu barbería, bajo control.</span></h1>
+          <p class="lead mb-4">Revisa las citas del día, gestiona a tu equipo, sus horarios y los servicios desde el panel.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'reservas:panel' %}" class="btn btn-gold btn-lg px-4"><i class="bi bi-speedometer2"></i> Ir al panel</a>
+            <a href="{% url 'reservas:panel_citas' %}" class="btn btn-outline-light btn-lg px-4">Ver citas</a>
+          </div>
+
+        {% elif user.is_authenticated and user.es_barbero %}
+          {# ---------- Barbero ---------- #}
+          <span class="badge rounded-pill bg-warning text-dark mb-3 px-3 py-2"><i class="bi bi-scissors"></i> Espacio del barbero</span>
+          <h1 class="mb-3">Hola, {{ user.first_name|default:user.username }}.<br><span class="text-gold">Tu agenda te espera.</span></h1>
+          <p class="lead mb-4">Revisa tus citas del día, confirma las pendientes y marca las completadas.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'reservas:agenda_barbero' %}" class="btn btn-gold btn-lg px-4"><i class="bi bi-calendar3"></i> Ver mi agenda</a>
+          </div>
+
+        {% elif user.is_authenticated %}
+          {# ---------- Cliente ---------- #}
+          <span class="badge rounded-pill bg-warning text-dark mb-3 px-3 py-2"><i class="bi bi-lightning-charge-fill"></i> Reserva en menos de 1 minuto</span>
+          <h1 class="mb-3">Hola, {{ user.first_name|default:user.username }}.<br><span class="text-gold">¿Toca corte?</span></h1>
+          <p class="lead mb-4">Elige servicio y barbero, agenda la hora que más te acomode. Revisa o gestiona tus citas cuando quieras.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'reservas:agendar' %}" class="btn btn-gold btn-lg px-4"><i class="bi bi-calendar-plus"></i> Agendar hora</a>
+            <a href="{% url 'reservas:mis_citas' %}" class="btn btn-outline-light btn-lg px-4">Mis citas</a>
+          </div>
+
+        {% else %}
+          {# ---------- Visitante sin sesión (texto original) ---------- #}
+          <span class="badge rounded-pill bg-warning text-dark mb-3 px-3 py-2"><i class="bi bi-lightning-charge-fill"></i> Reserva en menos de 1 minuto</span>
+          <h1 class="mb-3">Tu próximo corte,<br><span class="text-gold">a un clic.</span></h1>
+          <p class="lead mb-4">Revisa los servicios, elige a tu barbero favorito y agenda la hora que más te acomode. Sin llamadas, sin esperas.</p>
+          <div class="d-flex gap-2 flex-wrap">
             <a href="{% url 'usuarios:registro' %}" class="btn btn-gold btn-lg px-4"><i class="bi bi-calendar-plus"></i> Crear cuenta y agendar</a>
             <a href="{% url 'usuarios:login' %}" class="btn btn-outline-light btn-lg px-4">Ya tengo cuenta</a>
-          {% endif %}
-        </div>
+          </div>
+        {% endif %}
       </div>
     </div>
   </div>
