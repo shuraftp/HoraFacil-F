@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Barberos{% endblock %}
 {% block content %}
 <div class="mb-4">
@@ -15,6 +16,15 @@
           <div>
             <h4 class="mb-0">{{ b.nombre }}</h4>
             <span class="text-gold fw-medium">{{ b.especialidad|default:"Barbero" }}</span>
+            {# Promedio de todas las calificaciones (solo lectura) #}
+            <div class="hf-promedio d-flex align-items-center gap-2 small mt-1" id="promedio-{{ b.pk }}">
+              {% include "partials/_estrellas.html" with promedio=b.promedio iconos="12345" %}
+              <span class="hf-promedio-texto text-muted">
+                {% if b.total_calificaciones %}
+                  <strong class="text-body">{{ b.promedio|floatformat:1 }}</strong> · {{ b.total_calificaciones }} calificaci{{ b.total_calificaciones|pluralize:"ón,ones" }}
+                {% else %}Sin calificaciones aún{% endif %}
+              </span>
+            </div>
           </div>
         </div>
         {% if b.biografia %}<p class="text-muted">{{ b.biografia }}</p>{% endif %}
@@ -36,6 +46,30 @@
           </div>
         </div>
         {% if user.es_cliente %}
+          {# Calificación del cliente: 10 radios = medias estrellas (como Letterboxd) #}
+          <form class="hf-rating d-flex align-items-center flex-wrap gap-2 mt-4 pt-3 border-top" method="post"
+                action="{% url 'reservas:calificar_barbero' b.pk %}" data-promedio="promedio-{{ b.pk }}">
+            {% csrf_token %}
+            <span class="small text-muted" id="cal-titulo-{{ b.pk }}">Tu calificación:</span>
+            <span class="hf-stars hf-stars-lg" role="radiogroup" aria-labelledby="cal-titulo-{{ b.pk }}"
+                  data-valor="{{ b.mi_puntaje|default:0 }}">
+              <span class="hf-stars-base" aria-hidden="true">{% for _ in "12345" %}<i class="bi bi-star-fill"></i>{% endfor %}</span>
+              <span class="hf-stars-fill" aria-hidden="true" style="width: {% widthratio b.mi_puntaje|default:0 1 10 %}%">{% for _ in "12345" %}<i class="bi bi-star-fill"></i>{% endfor %}</span>
+              {% for valor, estrellas in opciones_puntaje %}
+                <input type="radio" class="visually-hidden" name="puntaje" value="{{ valor }}"
+                       id="cal-{{ b.pk }}-{{ valor }}" {% if valor == b.mi_puntaje %}checked{% endif %}>
+                <label for="cal-{{ b.pk }}-{{ valor }}" class="hf-star-hit"
+                       style="left: {% widthratio forloop.counter0 1 10 %}%"
+                       title="{{ estrellas|floatformat:'-1' }} estrella{{ estrellas|pluralize }}">
+                  <span class="visually-hidden">{{ estrellas|floatformat:"-1" }} estrella{{ estrellas|pluralize }}</span>
+                </label>
+              {% endfor %}
+            </span>
+            <button type="submit" name="puntaje" value="0" class="btn btn-link btn-sm text-muted p-0 hf-rating-clear"
+                    {% if not b.mi_puntaje %}hidden{% endif %}>Quitar</button>
+            <noscript><button type="submit" class="btn btn-sm btn-outline-dark">Guardar</button></noscript>
+            <span class="hf-rating-msg small" role="status"></span>
+          </form>
           <a href="{% url 'reservas:agendar' %}?barbero={{ b.pk }}" class="btn btn-gold mt-4"><i class="bi bi-calendar-plus"></i> Agendar con {{ b.usuario.first_name|default:b.nombre }}</a>
         {% endif %}
       </div>
@@ -44,4 +78,8 @@
     <div class="col-12"><div class="hf-card hf-vacio"><i class="bi bi-people"></i>Aún no hay barberos disponibles.</div></div>
   {% endfor %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/calificacion.js' %}"></script>
 {% endblock %}

@@ -92,6 +92,12 @@
           <span class="hf-avatar mb-3">{{ b.iniciales }}</span>
           <h5 class="mb-1">{{ b.nombre }}</h5>
           <p class="text-muted small mb-0">{{ b.especialidad|default:"Barbero" }}</p>
+          {% if b.total_calificaciones %}
+            <div class="d-flex justify-content-center align-items-center gap-2 mt-2 small">
+              {% include "partials/_estrellas.html" with promedio=b.promedio iconos="123" %}
+              <span class="fw-semibold">{{ b.promedio|floatformat:1 }}</span>
+            </div>
+          {% endif %}
         </div>
       </div>
     {% endfor %}

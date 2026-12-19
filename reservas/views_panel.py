@@ -49,6 +49,7 @@ def barberos_lista(request):
     barberos = (
         Barbero.objects.select_related("usuario")
         .prefetch_related("servicios", "horarios")
+        .con_calificaciones()
         .annotate(
             proximas=Count(
                 "citas",

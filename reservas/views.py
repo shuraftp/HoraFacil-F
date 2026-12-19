@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Avg, Count, OuterRef, Subquery
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -19,7 +20,7 @@ from .disponibilidad import (
     motivo_sin_horas,
 )
 from .forms import CitaForm
-from .models import Barbero, Cita, Servicio
+from .models import Barbero, Calificacion, Cita, Servicio
 
 
 def home(request):
@@ -28,7 +29,7 @@ def home(request):
         "reservas/home.html",
         {
             "servicios": Servicio.objects.filter(activo=True)[:6],
-            "barberos": Barbero.objects.activos().select_related("usuario")[:4],
+            "barberos": Barbero.objects.activos().con_calificaciones().select_related("usuario")[:4],
         },
     )
 
@@ -41,12 +42,61 @@ def servicios(request):
 
 @login_required
 def barberos(request):
+    mi_calificacion = Calificacion.objects.filter(
+        barbero=OuterRef("pk"), cliente=request.user
+    ).values("puntaje")[:1]
     lista = (
         Barbero.objects.activos()
         .select_related("usuario")
         .prefetch_related("servicios", "horarios")
+        .con_calificaciones()  # promedio (0.5 a 5) y total_calificaciones
+        .annotate(mi_puntaje=Subquery(mi_calificacion))  # None si aún no califica
     )
-    return render(request, "reservas/barberos.html", {"barberos": lista})
+    return render(
+        request,
+        "reservas/barberos.html",
+        {"barberos": lista, "opciones_puntaje": Calificacion.OPCIONES},
+    )
+
+
+@require_POST
+@rol_requerido(Usuario.Rol.CLIENTE)
+def calificar_barbero(request, pk):
+    """Crea, cambia o quita la calificación del cliente para un barbero.
+
+    puntaje = 1..10 (medias estrellas) crea o actualiza; puntaje = 0 la elimina.
+    Responde JSON si la petición viene del JavaScript; si no, redirige.
+    """
+    barbero = get_object_or_404(Barbero.objects.activos(), pk=pk)
+    try:
+        puntaje = int(request.POST.get("puntaje", ""))
+    except ValueError:
+        puntaje = -1
+
+    if puntaje == 0:
+        Calificacion.objects.filter(barbero=barbero, cliente=request.user).delete()
+    elif Calificacion.PUNTAJE_MIN <= puntaje <= Calificacion.PUNTAJE_MAX:
+        # update_or_create = una sola fila por cliente/barbero; si ya existe, se cambia
+        Calificacion.objects.update_or_create(
+            barbero=barbero, cliente=request.user, defaults={"puntaje": puntaje}
+        )
+    else:
+        if request.headers.get("Accept") == "application/json":
+            return JsonResponse({"error": "Puntaje inválido."}, status=400)
+        messages.error(request, "Puntaje inválido.")
+        return redirect("reservas:barberos")
+
+    resumen = barbero.calificaciones.aggregate(promedio=Avg("puntaje"), total=Count("id"))
+    if request.headers.get("Accept") == "application/json":
+        return JsonResponse(
+            {
+                "puntaje": puntaje,
+                "promedio": round(float(resumen["promedio"]) / 2, 1) if resumen["promedio"] else None,
+                "total": resumen["total"],
+            }
+        )
+    messages.success(request, "¡Gracias! Tu calificación quedó guardada." if puntaje else "Quitaste tu calificación.")
+    return redirect("reservas:barberos")
 
 
 @rol_requerido(Usuario.Rol.CLIENTE)

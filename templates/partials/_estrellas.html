@@ -1,0 +1,15 @@
+{% comment %}
+  Estrellas de solo lectura que se rellenan según el promedio (0 a 5).
+  Uso:
+    {% include "partials/_estrellas.html" with promedio=b.promedio iconos="1" %}      → 1 estrella
+    {% include "partials/_estrellas.html" with promedio=b.promedio iconos="123" %}    → 3 estrellas
+    {% include "partials/_estrellas.html" with promedio=b.promedio iconos="12345" %}  → 5 estrellas
+  El relleno dorado cubre (promedio / 5) del ancho: con 4,3 se ve el 86 %.
+  clase (opcional): por ejemplo "hf-stars-lg".
+{% endcomment %}
+<span class="hf-stars {{ clase }}" role="img"
+      aria-label="{% if promedio %}{{ promedio|floatformat:1 }} de 5 estrellas{% else %}Sin calificaciones{% endif %}"
+      title="{% if promedio %}{{ promedio|floatformat:1 }} de 5{% else %}Sin calificaciones{% endif %}">
+  <span class="hf-stars-base" aria-hidden="true">{% for _ in iconos %}<i class="bi bi-star-fill"></i>{% endfor %}</span>
+  <span class="hf-stars-fill" aria-hidden="true" style="width: {% widthratio promedio|default:0 1 20 %}%">{% for _ in iconos %}<i class="bi bi-star-fill"></i>{% endfor %}</span>
+</span>

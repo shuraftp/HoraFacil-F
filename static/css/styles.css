@@ -153,3 +153,22 @@ h1, h2, h3, h4, h5 { font-weight: 600; }
   .hf-dia .numero { font-size: 1rem; }
   .hf-hero { padding: 3.5rem 0 4rem; }
 }
+
+/* ---------- Calificación con estrellas (0.5 a 5) ---------- */
+.hf-stars {
+  position: relative; display: inline-block; line-height: 1; white-space: nowrap; font-size: .9rem;
+}
+.hf-stars-base, .hf-stars-fill { display: flex; }
+.hf-stars i { flex: 0 0 1.25em; width: 1.25em; text-align: center; }
+.hf-stars-base { color: #d9d4c7; }
+.hf-stars-fill {
+  position: absolute; top: 0; left: 0; bottom: 0; overflow: hidden;
+  color: var(--hf-gold); transition: width .12s ease;
+}
+.hf-stars-lg { font-size: 1.6rem; }
+/* Cada label cubre el 10% del ancho = media estrella */
+.hf-star-hit { position: absolute; top: 0; bottom: 0; width: 10%; margin: 0; cursor: pointer; z-index: 2; }
+.hf-stars:has(input:focus-visible) { outline: 2px solid var(--hf-gold); outline-offset: 4px; border-radius: 4px; }
+/* Una sola estrella que se rellena según el promedio (panel y agenda) */
+.hf-stars-una { font-size: 1.15rem; }
+.hf-stars-una i { flex-basis: 1em; width: 1em; }

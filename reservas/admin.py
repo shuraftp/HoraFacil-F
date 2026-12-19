@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Barbero, Cita, DiaLibre, HorarioBarbero, Servicio
+from .models import Barbero, Calificacion, Cita, DiaLibre, HorarioBarbero, Servicio
 
 
 @admin.register(Servicio)
@@ -34,3 +34,10 @@ class CitaAdmin(admin.ModelAdmin):
     list_filter = ("estado", "barbero", "fecha")
     search_fields = ("cliente__username", "cliente__first_name", "cliente__last_name")
     date_hierarchy = "fecha"
+
+
+@admin.register(Calificacion)
+class CalificacionAdmin(admin.ModelAdmin):
+    list_display = ("barbero", "cliente", "estrellas", "actualizada")
+    list_filter = ("barbero",)
+    search_fields = ("cliente__username", "cliente__first_name", "cliente__last_name")

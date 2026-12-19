@@ -7,6 +7,13 @@
     <span class="hf-avatar">{{ barbero.iniciales }}</span>
     <div>
       <h1 class="h3 mb-0">Hola, {{ barbero.usuario.first_name|default:barbero.nombre }}</h1>
+      <div class="d-flex align-items-center gap-2 small my-1">
+        {% include "partials/_estrellas.html" with promedio=calificacion.promedio iconos="1" clase="hf-stars-una" %}
+        {% if calificacion.total %}
+          <span><strong>{{ calificacion.promedio|floatformat:1 }}</strong> de 5</span>
+          <span class="text-muted">· {{ calificacion.total }} calificaci{{ calificacion.total|pluralize:"ón,ones" }}</span>
+        {% else %}<span class="text-muted">Aún no tienes calificaciones</span>{% endif %}
+      </div>
       <p class="text-muted mb-0">Esta es tu agenda{% if pendientes_futuras %} · <span class="text-warning fw-semibold">{{ pendientes_futuras }} cita{{ pendientes_futuras|pluralize }} por confirmar</span>{% endif %}</p>
     </div>
   </div>

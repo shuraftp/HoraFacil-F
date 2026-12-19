@@ -67,6 +67,7 @@ def agenda_barbero(request):
             completadas=Count("id", filter=Q(estado=Cita.Estado.COMPLETADA)),
             ingresos=Sum("servicio__precio"),
         ),
+        "calificacion": barbero.resumen_calificaciones(),
         "pendientes_futuras": barbero.citas.filter(
             fecha__gte=hoy, estado=Cita.Estado.PENDIENTE
         ).count(),

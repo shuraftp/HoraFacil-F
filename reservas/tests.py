@@ -114,3 +114,81 @@ class AccesoPorRolTests(BaseDatos):
         self.client.logout()
         self.assertEqual(self.client.get(reverse("reservas:home")).status_code, 200)
         self.assertEqual(self.client.get(reverse("usuarios:registro")).status_code, 200)
+
+
+class CalificacionTests(BaseDatos):
+    def url(self):
+        return reverse("reservas:calificar_barbero", args=[self.barbero.pk])
+
+    def test_cliente_califica_y_cambia_su_nota(self):
+        from .models import Calificacion
+
+        self.client.force_login(self.cliente)
+        self.client.post(self.url(), {"puntaje": 7})  # 3.5 estrellas
+        resp = self.client.post(self.url(), {"puntaje": 9}, HTTP_ACCEPT="application/json")
+        self.assertEqual(resp.json()["promedio"], 4.5)
+        self.assertEqual(Calificacion.objects.filter(barbero=self.barbero, cliente=self.cliente).count(), 1)
+        self.assertEqual(Calificacion.objects.get().puntaje, 9)
+
+    def test_quitar_y_puntaje_invalido(self):
+        from .models import Calificacion
+
+        self.client.force_login(self.cliente)
+        self.client.post(self.url(), {"puntaje": 4})
+        self.client.post(self.url(), {"puntaje": 0})
+        self.assertFalse(Calificacion.objects.exists())
+        resp = self.client.post(self.url(), {"puntaje": 11}, HTTP_ACCEPT="application/json")
+        self.assertEqual(resp.status_code, 400)
+
+    def test_solo_clientes_califican(self):
+        from .models import Calificacion
+
+        self.client.force_login(self.barbero.usuario)
+        self.client.post(self.url(), {"puntaje": 10})
+        self.assertFalse(Calificacion.objects.exists())
+
+    def test_promedio_en_pagina_de_barberos(self):
+        from .models import Calificacion
+
+        otro = Usuario.objects.create_user("otro", "o@x.cl", "clave-segura-123")
+        Calificacion.objects.create(barbero=self.barbero, cliente=self.cliente, puntaje=10)
+        Calificacion.objects.create(barbero=self.barbero, cliente=otro, puntaje=7)
+        self.client.force_login(self.cliente)
+        resp = self.client.get(reverse("reservas:barberos"))
+        self.assertContains(resp, "2 calificaciones")
+        self.assertEqual(resp.context["barberos"][0].promedio, 4.25)
+        self.assertEqual(resp.context["barberos"][0].mi_puntaje, 10)
+
+
+class PromedioEnOtrasVistasTests(BaseDatos):
+    def setUp(self):
+        super().setUp()
+        from .models import Calificacion
+
+        otro = Usuario.objects.create_user("otro", "o@x.cl", "clave-segura-123")
+        Calificacion.objects.create(barbero=self.barbero, cliente=self.cliente, puntaje=9)
+        Calificacion.objects.create(barbero=self.barbero, cliente=otro, puntaje=8)
+        # 2 citas futuras: el conteo de citas no debe mezclarse con el de calificaciones
+        crear_cita(self.cliente, self.barbero, self.servicio, self.manana, time(10, 0))
+        crear_cita(otro, self.barbero, self.servicio, self.manana, time(11, 0))
+
+    def test_panel_barberos(self):
+        self.client.force_login(self.admin)
+        b = self.client.get(reverse("reservas:panel_barberos")).context["barberos"][0]
+        self.assertEqual((b.promedio, b.total_calificaciones, b.proximas), (4.25, 2, 2))
+
+    def test_inicio_muestra_solo_si_hay_calificaciones(self):
+        b = self.client.get(reverse("reservas:home")).context["barberos"][0]
+        self.assertEqual(b.promedio, 4.25)
+        from .models import Calificacion
+
+        Calificacion.objects.all().delete()
+        resp = self.client.get(reverse("reservas:home"))
+        self.assertEqual(resp.context["barberos"][0].total_calificaciones, 0)
+        self.assertNotContains(resp, "hf-stars")
+
+    def test_agenda_barbero(self):
+        self.client.force_login(self.barbero.usuario)
+        resp = self.client.get(reverse("reservas:agenda_barbero"))
+        self.assertEqual(resp.context["calificacion"], {"promedio": 4.25, "total": 2})
+        self.assertContains(resp, "2 calificaciones")

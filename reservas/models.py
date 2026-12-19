@@ -3,6 +3,8 @@ from datetime import datetime
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Avg, Count, FloatField, OuterRef, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 
@@ -24,6 +26,23 @@ class BarberoQuerySet(models.QuerySet):
     def activos(self):
         return self.filter(activo=True, usuario__is_active=True)
 
+    def con_calificaciones(self):
+        """Agrega a cada barbero `promedio` (0.5 a 5 estrellas, None si no tiene)
+        y `total_calificaciones`.
+
+        Se calcula con subconsultas para que no se mezcle con otros Count()
+        (por ejemplo, el conteo de citas del panel), que darían números inflados.
+        """
+        por_barbero = Calificacion.objects.filter(barbero=OuterRef("pk")).order_by().values("barbero")
+        return self.annotate(
+            promedio=Subquery(
+                por_barbero.annotate(p=Avg("puntaje") / 2.0).values("p")[:1], output_field=FloatField()
+            ),
+            total_calificaciones=Coalesce(
+                Subquery(por_barbero.annotate(n=Count("id")).values("n")[:1]), 0
+            ),
+        )
+
 
 class Barbero(models.Model):
     usuario = models.OneToOneField(
@@ -42,6 +61,10 @@ class Barbero(models.Model):
     @property
     def nombre(self):
         return self.usuario.nombre_visible
+
+    def resumen_calificaciones(self):
+        """{'promedio': 0.5..5 o None, 'total': n} para un solo barbero."""
+        return self.calificaciones.aggregate(promedio=Avg("puntaje") / 2.0, total=Count("id"))
 
     @property
     def iniciales(self):
@@ -166,3 +189,42 @@ class Cita(models.Model):
             self.Estado.COMPLETADA: "success",
             self.Estado.CANCELADA: "secondary",
         }[self.estado]
+
+
+class Calificacion(models.Model):
+    """Calificación de un cliente a un barbero (0.5 a 5 estrellas, una por cliente).
+
+    El puntaje se guarda como entero de 1 a 10 (medias estrellas), igual que Letterboxd:
+    1 = ½ estrella, 5 = 2½ estrellas, 10 = 5 estrellas. Así se evita guardar decimales.
+    """
+
+    PUNTAJE_MIN = 1
+    PUNTAJE_MAX = 10
+    # (valor guardado, estrellas que representa): (1, 0.5), (2, 1.0) ... (10, 5.0)
+    OPCIONES = [(v, v / 2) for v in range(PUNTAJE_MIN, PUNTAJE_MAX + 1)]
+
+    barbero = models.ForeignKey(Barbero, on_delete=models.CASCADE, related_name="calificaciones")
+    cliente = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="calificaciones"
+    )
+    puntaje = models.PositiveSmallIntegerField("puntaje (medias estrellas)")
+    creada = models.DateTimeField(auto_now_add=True)
+    actualizada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "calificación"
+        verbose_name_plural = "calificaciones"
+        constraints = [
+            # Un cliente solo puede tener UNA calificación por barbero
+            models.UniqueConstraint(fields=["barbero", "cliente"], name="calificacion_unica_por_cliente"),
+            models.CheckConstraint(
+                condition=models.Q(puntaje__gte=1, puntaje__lte=10), name="calificacion_puntaje_1_a_10"
+            ),
+        ]
+
+    @property
+    def estrellas(self):
+        return self.puntaje / 2
+
+    def __str__(self):
+        return f"{self.cliente} → {self.barbero}: {self.estrellas:g}★"
